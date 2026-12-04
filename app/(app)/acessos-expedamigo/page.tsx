@@ -18,14 +18,27 @@ export default async function AcessosExpedamigoPage() {
     pax = mockPassageiros.map((p) => ({ cpf: p.cpf, nome_completo: p.nome_completo }));
   } else {
     const sb = await getServerClient();
-    const [{ data: a }, { data: e }, { data: p }] = await Promise.all([
+    const [{ data: a }, { data: e }] = await Promise.all([
       sb.from("expedamigo_acessos").select("*").order("created_at", { ascending: false }).limit(1000),
       sb.from("expedicoes").select("*"),
-      sb.from("passageiros").select("cpf,nome_completo").not("cpf", "is", null),
     ]);
+    // Pagina os passageiros (o select corta em 1000 por padrão; sem isto, quem
+    // está além da linha 1000 fica com o nome em branco no log).
+    const TAM = 1000;
+    pax = [];
+    for (let from = 0; ; from += TAM) {
+      const { data: p, error } = await sb
+        .from("passageiros")
+        .select("cpf,nome_completo")
+        .not("cpf", "is", null)
+        .order("id")
+        .range(from, from + TAM - 1);
+      if (error || !p) break;
+      pax.push(...(p as { cpf: string | null; nome_completo: string }[]));
+      if (p.length < TAM) break;
+    }
     acessos = (a ?? []) as ExpedamigoAcessoRow[];
     exps = (e ?? []) as ExpedicaoRow[];
-    pax = (p ?? []) as { cpf: string | null; nome_completo: string }[];
   }
 
   const expNome = new Map(exps.map((e) => [e.id, e.nome]));

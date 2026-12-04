@@ -162,14 +162,39 @@ function agregar(
   );
 }
 
+/**
+ * Busca TODAS as linhas de `passageiros` paginando de 1000 em 1000.
+ * O PostgREST/Supabase limita o `select` a 1000 linhas por padrão — sem isto,
+ * uma base com +de 1000 passageiros é truncada e a agregação por pessoa fica
+ * errada (pessoa aparecendo com menos viagens, ou sumindo). Ordena por `id`
+ * pra a paginação ser estável (sem repetir/pular linha entre páginas).
+ */
+async function fetchTodosPassageiros(
+  supabase: Awaited<ReturnType<typeof getServerClient>>,
+): Promise<PassageiroRow[]> {
+  const TAM = 1000;
+  const out: PassageiroRow[] = [];
+  for (let from = 0; ; from += TAM) {
+    const { data, error } = await supabase
+      .from("passageiros")
+      .select("*")
+      .order("id")
+      .range(from, from + TAM - 1);
+    if (error || !data) break;
+    out.push(...(data as PassageiroRow[]));
+    if (data.length < TAM) break;
+  }
+  return out;
+}
+
 export async function listPessoas(): Promise<PessoaAgregada[]> {
   if (DEV_USE_MOCK_DATA) {
     return agregar(mockPassageiros, mockExpedicoes);
   }
   const supabase = await getServerClient();
-  const [{ data: pax }, { data: exps }] = await Promise.all([
-    supabase.from("passageiros").select("*"),
+  const [pax, { data: exps }] = await Promise.all([
+    fetchTodosPassageiros(supabase),
     supabase.from("expedicoes").select("*"),
   ]);
-  return agregar((pax ?? []) as PassageiroRow[], (exps ?? []) as ExpedicaoRow[]);
+  return agregar(pax, (exps ?? []) as ExpedicaoRow[]);
 }

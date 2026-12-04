@@ -61,8 +61,22 @@ export async function acharLinhasPorCpf(cpf: string): Promise<Pax[]> {
     return mockPassageiros.filter((p) => soDigitosCpf(p.cpf ?? "") === cpf);
   }
   const sb = createServiceRoleClient();
-  const { data } = await sb.from("passageiros").select("*").not("cpf", "is", null);
-  return ((data ?? []) as Pax[]).filter((p) => soDigitosCpf(p.cpf ?? "") === cpf);
+  // Pagina de 1000 em 1000 (o select corta em 1000 por padrão; sem isto, um
+  // cliente antigo além da linha 1000 não é reconhecido e vira pessoa duplicada).
+  const TAM = 1000;
+  const todas: Pax[] = [];
+  for (let from = 0; ; from += TAM) {
+    const { data, error } = await sb
+      .from("passageiros")
+      .select("*")
+      .not("cpf", "is", null)
+      .order("id")
+      .range(from, from + TAM - 1);
+    if (error || !data) break;
+    todas.push(...(data as Pax[]));
+    if (data.length < TAM) break;
+  }
+  return todas.filter((p) => soDigitosCpf(p.cpf ?? "") === cpf);
 }
 
 /** Consolida o perfil PESSOAL (valor mais recente não-nulo) entre as linhas da pessoa. */
