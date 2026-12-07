@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SITE_AUTH_COOKIE, tokenAcesso } from "@/lib/site-auth";
+import { ehCaminhoDoPortal, portalNoQs, urlNoQs } from "@/lib/portal-qs";
 
 // Rotas que NÃO passam pelo gate de senha (têm auth própria ou são internas):
 // a própria tela de acesso, health-check, logout, webhooks do Bitrix e os crons.
@@ -17,6 +18,11 @@ const LIBERADAS = [
 ];
 
 export async function middleware(req: NextRequest) {
+  // 07/12: o Portal do Viajante mora no QS (lib/portal-qs.ts).
+  if (portalNoQs() && ehCaminhoDoPortal(req.nextUrl.pathname)) {
+    return NextResponse.redirect(urlNoQs(req.nextUrl.pathname, req.nextUrl.search), 307);
+  }
+
   const esperado = await tokenAcesso();
   // Sem SITE_PASSWORD → gate desligado (deixa tudo passar).
   if (!esperado) return NextResponse.next();

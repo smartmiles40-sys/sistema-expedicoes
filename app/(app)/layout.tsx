@@ -12,6 +12,7 @@ import { mockPassageiros } from "@/lib/mock-data";
 import { DEV_USE_MOCK_DATA } from "@/lib/dev-mode";
 import { getServerClient } from "@/lib/supabase/typed";
 import type { PassageiroRow } from "@/types/database";
+import { portalNoQs } from "@/lib/portal-qs";
 
 async function listAllPassageiros(): Promise<PassageiroRow[]> {
   if (DEV_USE_MOCK_DATA) return mockPassageiros;
@@ -38,6 +39,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <AppShell user={user} alertCount={alertas.total} inscricoesCount={inscricoesPendentes} receitasCount={receitasNaHora} novasVendasCount={novasVendas}>
+      {portalNoQs() && (
+        <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+          <b>Desde 07/12 as Expedições são feitas no QS.</b> Este sistema ficou só para consulta e os dados
+          daqui não são mais atualizados. Edite em{" "}
+          <a className="underline font-semibold" href="https://qs.setuforeuvouviagens.com.br" target="_blank" rel="noreferrer">qs.setuforeuvouviagens.com.br</a>.
+          O Portal do Viajante (/amigo) e a Área do Líder (/lider) já abrem direto no QS.
+        </div>
+      )}
       {children}
       <CommandPalette
         expedicoes={expedicoes}
