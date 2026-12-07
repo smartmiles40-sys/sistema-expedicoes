@@ -10,6 +10,7 @@ const LIBERADAS = [
   "/amigo", // portal público do viajante (login próprio por CPF+senha; inclui /amigo/acesso)
   "/a/", // link curto de 1º acesso (/a/<codigo> → redireciona pro /amigo/acesso)
   "/api/health",
+  "/api/qs-sync", // 07/12: troca de dados com o QS (auth própria por x-qs-sync)
   "/api/logout",
   "/api/bitrix",
   "/api/cambios",
