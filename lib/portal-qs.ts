@@ -10,7 +10,14 @@
  */
 export const QS_PORTAL_URL = (process.env.QS_PORTAL_URL || "https://qs.setuforeuvouviagens.com.br").replace(/\/$/, "");
 
-export const portalNoQs = () => process.env.PORTAL_NO_QS !== "0";
+/** 07/12 (Bruno): o portal FICA neste domínio — redirecionar pro QS só se PORTAL_NO_QS=1. */
+export const portalNoQs = () => process.env.PORTAL_NO_QS === "1";
+
+/**
+ * 07/12: o QS é a fonte dos dados; este sistema recebe tudo do QS pela API (/api/qs-sync) e
+ * devolve o que o portal grava. O PAINEL interno fica só para consulta (PAINEL_EDITAVEL=1 reabre).
+ */
+export const painelSomenteLeitura = () => process.env.PAINEL_EDITAVEL !== "1";
 
 /** Caminhos do portal público que passam a morar no QS. */
 const PREFIXOS = ["/amigo", "/lider", "/a/", "/inscricao", "/expedamigo"];

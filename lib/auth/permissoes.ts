@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/lib/supabase/auth";
 import type { PapelUsuario } from "@/types/database";
+import { painelSomenteLeitura } from "@/lib/portal-qs";
 
 /**
  * Modelo de permissão por papel (perfil do usuário).
@@ -18,6 +19,8 @@ import type { PapelUsuario } from "@/types/database";
  */
 
 export function ehSomenteLeitura(papel: PapelUsuario | null | undefined): boolean {
+  // 07/12: o painel inteiro é só consulta — o time edita no QS (lib/portal-qs.ts).
+  if (painelSomenteLeitura()) return true;
   return papel === "relacionamento" || papel === "leitura";
 }
 
@@ -28,6 +31,7 @@ export function podeEditar(papel: PapelUsuario | null | undefined): boolean {
 
 /** Pode aprovar/recusar inscrições: editores + relacionamento (NÃO o leitura puro). */
 export function podeDecidirInscricao(papel: PapelUsuario | null | undefined): boolean {
+  if (painelSomenteLeitura()) return false; // 07/12: inscrições são decididas no QS
   return podeEditar(papel) || papel === "relacionamento";
 }
 
