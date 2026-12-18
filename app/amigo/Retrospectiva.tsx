@@ -561,7 +561,7 @@ export function RetrospectivaCard({ retro, onAbrir }: { retro: AmigoRetrospectiv
       className="relative mb-6 block w-full overflow-hidden rounded-[22px] bg-[#09282b] p-5 text-left text-white shadow-lg">
       <span className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#cced60]/20 blur-2xl" aria-hidden />
       <span className="inline-block rounded-full bg-[#cced60] px-2.5 py-0.5 text-[11px] font-bold text-[#09282b]">Novo</span>
-      <span className="mt-2 block text-[22px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>Sua retrospectiva {retro.ano} está pronta</span>
+      <span className="mt-2 block text-[22px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>Sua retrospectiva de viagens com a gente</span>
       <span className="mt-1 block text-[13px] text-[#cbd8ce]">
         {plural(retro.viagens.length, "viagem", "viagens")} · {retro.total_dias} dias · {plural(retro.paises.length, "país", "países")}
       </span>
@@ -576,7 +576,7 @@ export function RetrospectivaConvite({ retro, onAbrir, onDepois }: { retro: Amig
       <div className="w-full max-w-lg rounded-t-[28px] bg-[#f7f8f6] p-6 pb-8 text-[#09282b]" style={{ animation: "rt-sheet .45s ease both" }}>
         <style>{CSS}</style>
         <div className="text-[12px] font-extrabold tracking-[0.2em] text-[#325a5e]">RETROSPECTIVA {retro.ano}</div>
-        <div className="mt-2 text-[26px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>Sua retrospectiva {retro.ano} está pronta</div>
+        <div className="mt-2 text-[26px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>Sua retrospectiva de viagens com a gente</div>
         <p className="mt-2 text-[15px] leading-relaxed text-[#2b4446]">Aperte os cintos e vamos voar: seu passaporte do ano está pronto, com cada destino que você viveu.</p>
         <div className="mt-5 flex gap-2.5">
           <button type="button" onClick={onDepois} className="h-12 flex-1 rounded-full border border-[#9fb2b0] text-[15px]">Depois</button>
