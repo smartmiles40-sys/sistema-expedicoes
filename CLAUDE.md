@@ -676,8 +676,9 @@ pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no l
   `calcular.test.ts`). Entra viagem da pessoa (por CPF) com reserva ativa (não cancelada, não
   pendente), expedição não cancelada, **embarque no ano e retorno < hoje**. Devolve viagens
   (dias, tamanho da turma), países (`paisesDoDestino`), pessoas diferentes que viajaram com ela,
-  cidades das turmas (top 5, só número), **top %** (só se ≤ 30%, ≥ 2 viagens e ≥ 10 viajantes no
-  ano), total histórico de viagens e as próximas expedições abertas (sem pacotes nem
+  cidades das turmas (top 5, só número), **top %** (com ≥ 10 viajantes no ano, sempre aparece, nesta ordem: por nº de
+  viagens se ≤ 30% e ≥ 2 viagens; senão por dias viajados se ≤ 50%; senão "entre os X% que viveram
+  {destino}" — o destino mais raro dela na base; `top_criterio`/`top_destino`), total histórico de viagens e as próximas expedições abertas (sem pacotes nem
   `EXPEDICOES_PRIVADAS_AMIGO`). `null` se a pessoa não viajou no ano → nada aparece.
 - **Dados:** campo `retrospectiva` em `AmigoDados` (`app/amigo/actions.ts`), best-effort (erro
   no cálculo nunca quebra o login). Admin sem linha de passageiro → `null`.

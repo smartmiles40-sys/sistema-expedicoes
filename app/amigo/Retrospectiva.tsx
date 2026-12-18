@@ -170,7 +170,13 @@ async function gerarStory(retro: AmigoRetrospectiva, nome: string): Promise<Blob
   if (retro.top_percent) {
     g.fillStyle = "#cced60";
     g.font = "800 34px Inter, sans-serif";
-    g.fillText(retro.top_criterio === "dias" ? `TOP ${retro.top_percent}% EM DIAS DE VIAGEM ${retro.ano}` : `TOP ${retro.top_percent}% DOS VIAJANTES ${retro.ano}`, 90, 1720);
+    if (retro.top_criterio === "destino") {
+      g.fillText(`ENTRE OS ${retro.top_percent}% QUE VIVERAM`, 90, 1690);
+      g.font = "800 30px Inter, sans-serif";
+      g.fillText(`${(retro.top_destino ?? "").toUpperCase()} EM ${retro.ano}`, 90, 1738, 900);
+    } else {
+      g.fillText(retro.top_criterio === "dias" ? `TOP ${retro.top_percent}% EM DIAS DE VIAGEM ${retro.ano}` : `TOP ${retro.top_percent}% DOS VIAJANTES ${retro.ano}`, 90, 1720);
+    }
   }
   g.fillStyle = "rgba(248,246,247,.85)";
   g.font = "700 32px Inter, sans-serif";
@@ -460,7 +466,7 @@ function TelaNumeros({ retro }: { retro: AmigoRetrospectiva }) {
       <p className="rt-in mt-5 text-[22px]" style={{ fontFamily: SERIF, animationDelay: ".3s" }}>{top ? "Você está entre os" : "Foram"}</p>
       <div className="rt-grande relative text-[150px] font-semibold leading-none" style={{ fontFamily: SERIF }}>{top ? `${top}%` : retro.total_dias}</div>
       <p className="rt-in text-[22px] leading-tight" style={{ fontFamily: SERIF, animationDelay: "1s" }}>
-        {top ? <>{retro.top_criterio === "dias" ? "que mais dias viajaram" : "que mais viajaram"}<br /><span className="italic text-[#cced60]">com a gente em {retro.ano}.</span></> : <>dias longe da rotina<br /><span className="italic text-[#cced60]">com a gente.</span></>}
+        {top ? <>{retro.top_criterio === "destino" ? <>que viveram {retro.top_destino}</> : retro.top_criterio === "dias" ? "que mais dias viajaram" : "que mais viajaram"}<br /><span className="italic text-[#cced60]">com a gente em {retro.ano}.</span></> : <>dias longe da rotina<br /><span className="italic text-[#cced60]">com a gente.</span></>}
       </p>
       <div className="rt-in mt-8 grid grid-cols-3 gap-2" style={{ animationDelay: "1.4s" }}>
         {[[retro.viagens.length, retro.viagens.length === 1 ? "VIAGEM" : "VIAGENS"], [retro.total_dias, "DIAS FORA"], [retro.paises.length, retro.paises.length === 1 ? "PAÍS" : "PAÍSES"]].map(([n, l]) => (

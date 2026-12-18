@@ -40,7 +40,9 @@ export type AmigoRetrospectiva = {
   /** "Top X%" dos viajantes do ano — só quando ela está no topo (≤ 30%). */
   top_percent: number | null;
   /** O que o top % mede: nº de viagens no ano, ou dias de viagem no ano (para quem fez 1 viagem). */
-  top_criterio: "viagens" | "dias" | null;
+  top_criterio: "viagens" | "dias" | "destino" | null;
+  /** Destino usado quando top_criterio = "destino". */
+  top_destino: string | null;
   /** Quantas viagens ela já fez com a agência no total (todos os anos). */
   total_viagens_historico: number;
   /** Próximas expedições abertas (para "Monte seu próximo ano"). */
@@ -182,7 +184,8 @@ export function calcularRetrospectiva(opts: {
   const minhaQtd = viagens.length;
   const total = viagensNoAno.size;
   let topPercent: number | null = null;
-  let topCriterio: "viagens" | "dias" | null = null;
+  let topCriterio: "viagens" | "dias" | "destino" | null = null;
+  let topDestino: string | null = null;
   if (total >= 10 && viagensNoAno.has(meuChave)) {
     const naFrenteOuEmpate = [...viagensNoAno.values()].filter((s) => s.size >= minhaQtd).length;
     const pct = Math.max(1, Math.ceil((naFrenteOuEmpate / total) * 100));
@@ -194,6 +197,21 @@ export function calcularRetrospectiva(opts: {
       const frente = [...viagensNoAno.values()].filter((s) => diasDe(s) >= meusDias).length;
       const pd = Math.max(1, Math.ceil((frente / total) * 100));
       if (pd <= 50) { topPercent = pd; topCriterio = "dias"; }
+      else {
+        // Sempre verdadeiro: a fatia dos viajantes do ano que viveu o mesmo destino que ela
+        // (pega o destino dela mais raro na base).
+        const porDestino = new Map<string, number>();
+        for (const set of viagensNoAno.values()) {
+          const destinos = new Set([...set].map((id) => expById.get(id)!.destino));
+          for (const d of destinos) porDestino.set(d, (porDestino.get(d) ?? 0) + 1);
+        }
+        let melhor: { d: string; n: number } | null = null;
+        for (const e of doAno) {
+          const n = porDestino.get(e.destino) ?? 0;
+          if (n > 0 && (!melhor || n < melhor.n)) melhor = { d: e.destino, n };
+        }
+        if (melhor) { topPercent = Math.max(1, Math.ceil((melhor.n / total) * 100)); topCriterio = "destino"; topDestino = melhor.d; }
+      }
     }
   }
 
@@ -226,6 +244,7 @@ export function calcularRetrospectiva(opts: {
     total_cidades: contagem.size,
     top_percent: topPercent,
     top_criterio: topCriterio,
+    top_destino: topDestino,
     total_viagens_historico: Math.max(historico, viagens.length),
     proximas,
   };
