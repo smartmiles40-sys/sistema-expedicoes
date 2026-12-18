@@ -56,7 +56,7 @@ describe("calcularRetrospectiva", () => {
     const r = calcularRetrospectiva({ cpf: EU, pax: linhas, exps, hoje: "2026-12-18", ano: 2026 })!;
     expect(r.top_percent).toBe(5); // 1 de 21 pessoas com 2 viagens
     const um = calcularRetrospectiva({ cpf: "10000000000", pax: linhas, exps, hoje: "2026-12-18", ano: 2026 })!;
-    expect(um.top_percent).toBeNull();
+    expect(um.top_criterio).not.toBe("viagens");
     // Líder da agência não concorre no ranking.
     const lider = linhas.map((p) => (p.cpf === EU ? ({ ...p, tipo: "Líder" } as PassageiroRow) : p));
     expect(calcularRetrospectiva({ cpf: EU, pax: lider, exps, hoje: "2026-12-18", ano: 2026 })!.top_percent).toBeNull();

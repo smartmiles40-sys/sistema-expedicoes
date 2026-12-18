@@ -170,7 +170,7 @@ async function gerarStory(retro: AmigoRetrospectiva, nome: string): Promise<Blob
   if (retro.top_percent) {
     g.fillStyle = "#cced60";
     g.font = "800 34px Inter, sans-serif";
-    g.fillText(`TOP ${retro.top_percent}% DOS VIAJANTES ${retro.ano}`, 90, 1720);
+    g.fillText(retro.top_criterio === "dias" ? `TOP ${retro.top_percent}% EM DIAS DE VIAGEM ${retro.ano}` : `TOP ${retro.top_percent}% DOS VIAJANTES ${retro.ano}`, 90, 1720);
   }
   g.fillStyle = "rgba(248,246,247,.85)";
   g.font = "700 32px Inter, sans-serif";
@@ -371,17 +371,23 @@ function Eyebrow({ children, cor = "#cced60" }: { children: React.ReactNode; cor
 
 function TelaAviao({ nome, ano }: { nome: string; ano: number }) {
   return (
-    <div className="absolute inset-0 overflow-hidden bg-gradient-to-b from-[#0e3f44] to-[#09282b]">
-      <div className="rt-nuvens absolute inset-x-0 top-[38%] h-40 opacity-60" aria-hidden />
-      <svg className="rt-aviao absolute left-0 top-[30%]" width="170" height="80" viewBox="0 0 24 12" aria-hidden>
-        <path fill="#f8f6f7" d="M23 6 L13 4.6 L8.6 0.4 H7 L9.2 4.5 L3.6 4.9 L1.8 3 H0.6 L1.4 6 L0.6 9 H1.8 L3.6 7.1 L9.2 7.5 L7 11.6 H8.6 L13 7.4 Z" />
-      </svg>
-      <div className="absolute inset-x-6 bottom-24">
-        <div className="rt-in" style={{ animationDelay: ".4s" }}><Eyebrow>RETROSPECTIVA {ano}</Eyebrow></div>
-        <h2 className="rt-in mt-3 text-[40px] font-semibold leading-[1.04]" style={{ fontFamily: SERIF, animationDelay: ".8s" }}>
+    <div className="absolute inset-0 overflow-hidden bg-black">
+      <video
+        src="/assets/retro/abertura-mundo.mp4"
+        poster="/assets/retro/abertura-mundo.jpg"
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      <div className="absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-black/70 to-transparent" aria-hidden />
+      <div className="absolute inset-x-6 top-20" style={{ textShadow: "0 2px 20px rgba(0,0,0,.6)" }}>
+        <div className="rt-in" style={{ animationDelay: ".2s" }}><Eyebrow>SUA VOLTA AO MUNDO · {ano}</Eyebrow></div>
+        <h2 className="rt-in mt-3 text-[34px] font-semibold leading-[1.08]" style={{ fontFamily: SERIF, animationDelay: ".5s" }}>
           Aperte os cintos,<br /><span className="italic text-[#cced60]">{nome}.</span>
         </h2>
-        <p className="rt-in mt-4 text-[16px] text-[#cbd8ce]" style={{ animationDelay: "1.4s" }}>Vamos voar pelo seu {ano} com a gente.</p>
+        <p className="rt-in mt-3 text-[16px] text-white/85" style={{ animationDelay: "1s" }}>Vamos rever o seu {ano} com a gente.</p>
       </div>
     </div>
   );
@@ -454,7 +460,7 @@ function TelaNumeros({ retro }: { retro: AmigoRetrospectiva }) {
       <p className="rt-in mt-5 text-[22px]" style={{ fontFamily: SERIF, animationDelay: ".3s" }}>{top ? "Você está entre os" : "Foram"}</p>
       <div className="rt-grande relative text-[150px] font-semibold leading-none" style={{ fontFamily: SERIF }}>{top ? `${top}%` : retro.total_dias}</div>
       <p className="rt-in text-[22px] leading-tight" style={{ fontFamily: SERIF, animationDelay: "1s" }}>
-        {top ? <>que mais viajaram<br /><span className="italic text-[#cced60]">com a gente.</span></> : <>dias longe da rotina<br /><span className="italic text-[#cced60]">com a gente.</span></>}
+        {top ? <>{retro.top_criterio === "dias" ? "que mais dias viajaram" : "que mais viajaram"}<br /><span className="italic text-[#cced60]">com a gente em {retro.ano}.</span></> : <>dias longe da rotina<br /><span className="italic text-[#cced60]">com a gente.</span></>}
       </p>
       <div className="rt-in mt-8 grid grid-cols-3 gap-2" style={{ animationDelay: "1.4s" }}>
         {[[retro.viagens.length, retro.viagens.length === 1 ? "VIAGEM" : "VIAGENS"], [retro.total_dias, "DIAS FORA"], [retro.paises.length, retro.paises.length === 1 ? "PAÍS" : "PAÍSES"]].map(([n, l]) => (
@@ -603,10 +609,6 @@ const CSS = `
 .rt-tela{animation:rt-tela .55s cubic-bezier(.2,.9,.25,1) both;transform-origin:0 50%}
 .rt-in,.rt-tx{animation:rt-entra .7s cubic-bezier(.2,.9,.25,1) both}
 .rt-chip{padding:7px 12px;border-radius:999px;background:#fff;border:1px solid rgba(9,40,43,.14);font-size:12px;font-weight:600;box-shadow:0 4px 12px rgba(9,40,43,.06)}
-@keyframes rt-voo{0%{transform:translate(-200px,60px) rotate(-6deg)}100%{transform:translate(520px,-80px) rotate(-12deg)}}
-.rt-aviao{animation:rt-voo 3.6s cubic-bezier(.4,.1,.3,1) both;filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))}
-.rt-nuvens{background:radial-gradient(40% 50% at 20% 50%,rgba(255,255,255,.25),transparent 70%),radial-gradient(35% 45% at 70% 40%,rgba(255,255,255,.2),transparent 70%);animation:rt-nuv 6s linear infinite}
-@keyframes rt-nuv{from{transform:translateX(0)}to{transform:translateX(-30%)}}
 @keyframes rt-livro{from{opacity:0;transform:perspective(1200px) rotateY(-70deg)}to{opacity:1;transform:none}}
 .rt-livro{animation:rt-livro .9s cubic-bezier(.2,.9,.25,1) both;transform-origin:0 50%}
 @keyframes rt-bate{0%{opacity:0;scale:1.6}60%{opacity:1;scale:.95}100%{opacity:.95;scale:1}}

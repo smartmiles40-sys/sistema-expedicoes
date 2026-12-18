@@ -39,6 +39,8 @@ export type AmigoRetrospectiva = {
   total_cidades: number;
   /** "Top X%" dos viajantes do ano — só quando ela está no topo (≤ 30%). */
   top_percent: number | null;
+  /** O que o top % mede: nº de viagens no ano, ou dias de viagem no ano (para quem fez 1 viagem). */
+  top_criterio: "viagens" | "dias" | null;
   /** Quantas viagens ela já fez com a agência no total (todos os anos). */
   total_viagens_historico: number;
   /** Próximas expedições abertas (para "Monte seu próximo ano"). */
@@ -180,10 +182,19 @@ export function calcularRetrospectiva(opts: {
   const minhaQtd = viagens.length;
   const total = viagensNoAno.size;
   let topPercent: number | null = null;
+  let topCriterio: "viagens" | "dias" | null = null;
   if (total >= 10 && viagensNoAno.has(meuChave)) {
     const naFrenteOuEmpate = [...viagensNoAno.values()].filter((s) => s.size >= minhaQtd).length;
     const pct = Math.max(1, Math.ceil((naFrenteOuEmpate / total) * 100));
-    if (pct <= 30 && minhaQtd >= 2) topPercent = pct;
+    if (pct <= 30 && minhaQtd >= 2) { topPercent = pct; topCriterio = "viagens"; }
+    else {
+      // Quem não está no topo por nº de viagens pode estar pelos dias viajados no ano.
+      const diasDe = (s: Set<string>) => [...s].reduce((t, id) => { const e = expById.get(id)!; return t + diasEntre(e.data_embarque, e.data_retorno ?? e.data_embarque); }, 0);
+      const meusDias = diasDe(viagensNoAno.get(meuChave)!);
+      const frente = [...viagensNoAno.values()].filter((s) => diasDe(s) >= meusDias).length;
+      const pd = Math.max(1, Math.ceil((frente / total) * 100));
+      if (pd <= 50) { topPercent = pd; topCriterio = "dias"; }
+    }
   }
 
   const historico = minhasExpIds.filter((id) => {
@@ -214,6 +225,7 @@ export function calcularRetrospectiva(opts: {
     cidades: cidades.slice(0, 5),
     total_cidades: contagem.size,
     top_percent: topPercent,
+    top_criterio: topCriterio,
     total_viagens_historico: Math.max(historico, viagens.length),
     proximas,
   };
