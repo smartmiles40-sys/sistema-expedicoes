@@ -251,7 +251,6 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
     t.push({ key: "aviao", dur: 4200, render: () => <TelaAviao nome={nome} ano={retro.ano} /> });
     t.push({ key: "passaporte", dur: 4600 + retro.viagens.length * 450, render: () => <TelaPassaporte retro={retro} /> });
     retro.viagens.forEach((v, k) => t.push({ key: `v${k}`, dur: 5200, claro: true, render: () => <TelaDestino v={v} /> }));
-    if (retro.total_pessoas > 0) t.push({ key: "turma", dur: 6000, render: () => <TelaTurma retro={retro} onShare={irStories} /> });
     t.push({ key: "numeros", dur: 6500, render: () => <TelaNumeros retro={retro} /> });
     if (retro.proximas.length > 0) t.push({ key: "proximo", dur: null, claro: true, render: () => <TelaProximo retro={retro} quero={quero} setQuero={setQuero} onContinuar={() => setI((x) => x + 1)} /> });
     t.push({ key: "stories", dur: null, render: () => (
@@ -440,28 +439,8 @@ function TelaDestino({ v }: { v: RetroViagem }) {
         <div className="rt-tx flex flex-wrap gap-2" style={{ animationDelay: "2.15s" }}>
           <span className="rt-chip"><b style={{ color: tx.acc }}>{mesDe(v.data_embarque)}</b> de {v.data_embarque.slice(0, 4)}</span>
           <span className="rt-chip"><b style={{ color: tx.acc }}>{v.dias}</b> dias</span>
-          {v.turma > 0 && <span className="rt-chip"><b style={{ color: tx.acc }}>{v.turma}</b> na turma</span>}
         </div>
       </div>
-    </div>
-  );
-}
-
-function TelaTurma({ retro, onShare }: { retro: AmigoRetrospectiva; onShare: () => void }) {
-  return (
-    <div className="absolute inset-0 flex flex-col bg-[#121a52] px-6 pb-8 pt-24">
-      <Eyebrow>QUEM VIVEU ISSO COM VOCÊ</Eyebrow>
-      <div className="rt-num mt-6 text-[150px] font-semibold leading-none text-[#cced60]" style={{ fontFamily: SERIF }}>{retro.total_pessoas}</div>
-      <h2 className="rt-in mt-3 text-[30px] font-semibold leading-[1.1]" style={{ fontFamily: SERIF, animationDelay: ".6s" }}>
-        {retro.total_pessoas === 1 ? "pessoa viajou" : "pessoas viajaram"} com você em {retro.ano}.
-      </h2>
-      <p className="rt-in mt-4 text-[16px] leading-relaxed text-white/80" style={{ animationDelay: "1s" }}>
-        Gente que chegou sem conhecer ninguém e voltou com histórias em comum.
-      </p>
-      <div className="flex-1" />
-      <button type="button" onClick={onShare} className="rt-in relative z-10 flex h-12 items-center justify-center gap-2 rounded-full bg-[#cced60] text-[15px] font-bold text-[#09282b]" style={{ animationDelay: "1.4s" }}>
-        <Share2 size={16} aria-hidden /> Compartilhar nos stories
-      </button>
     </div>
   );
 }

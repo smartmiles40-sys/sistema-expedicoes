@@ -684,8 +684,8 @@ pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no l
 - **UI:** `app/amigo/Retrospectiva.tsx` — `RetrospectivaCard` (topo da home), `RetrospectivaConvite`
   (pop-up só na 1ª visita, marcado no `localStorage` por ano+CPF) e `RetrospectivaPlayer` (tela
   cheia; toque/setas/hold pra pausar; botão "Compartilhar" em toda tela). Telas: avião → passaporte
-  (um carimbo por viagem) → uma cena ilustrada por viagem → turma (só o total de pessoas — sem
-  dados de cidade na tela) → números/top % → próximo ano (lista "Quero" no `localStorage` +
+  (um carimbo por viagem) → uma cena ilustrada por viagem → números/top % (a tela da turma / quantas
+  pessoas viajaram junto foi REMOVIDA a pedido da agência — não mostrar contagem de pessoas) → próximo ano (lista "Quero" no `localStorage` +
   botão "Continuar"; telas interativas têm botão próprio p/ avançar no celular) → stories →
   indicação (WhatsApp). Trilha `public/assets/retro/trilha.mp3` (Mixkit) começa no toque que abre;
   botão de som; para ao fechar. Barra de topo respeita `safe-area-inset-top` (iPhone). Ordem e corte de telas
