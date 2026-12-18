@@ -666,6 +666,33 @@ role**, **só leitura**.
   ("Acessos ao Portal do Viajante" — título/Sidebar renomeados; `AcessosTabela`, busca +
   filtro por evento; resolve o nome pela linha de passageiro do CPF). Item na Sidebar.
 
+## 🎞️ Retrospectiva do ano no ExpedAmigo (personalizada)
+
+Retrospectiva em formato "stories" dentro do portal (`/amigo`), **100% personalizada**: cada
+pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no login a partir de
+`passageiros` + `expedicoes` (que o `entrarExpedAmigo` já carrega).
+
+- **Cálculo:** `lib/retrospectiva/calcular.ts` (`calcularRetrospectiva`, função pura + testes em
+  `calcular.test.ts`). Entra viagem da pessoa (por CPF) com reserva ativa (não cancelada, não
+  pendente), expedição não cancelada, **embarque no ano e retorno < hoje**. Devolve viagens
+  (dias, tamanho da turma), países (`paisesDoDestino`), pessoas diferentes que viajaram com ela,
+  cidades das turmas (top 5, só número), **top %** (só se ≤ 30%, ≥ 2 viagens e ≥ 10 viajantes no
+  ano), total histórico de viagens e as próximas expedições abertas (sem pacotes nem
+  `EXPEDICOES_PRIVADAS_AMIGO`). `null` se a pessoa não viajou no ano → nada aparece.
+- **Dados:** campo `retrospectiva` em `AmigoDados` (`app/amigo/actions.ts`), best-effort (erro
+  no cálculo nunca quebra o login). Admin sem linha de passageiro → `null`.
+- **UI:** `app/amigo/Retrospectiva.tsx` — `RetrospectivaCard` (topo da home), `RetrospectivaConvite`
+  (pop-up só na 1ª visita, marcado no `localStorage` por ano+CPF) e `RetrospectivaPlayer` (tela
+  cheia; toque/setas/hold pra pausar; botão "Compartilhar" em toda tela). Telas: avião → passaporte
+  (um carimbo por viagem) → uma cena ilustrada por viagem → turma → números/top % → próximo ano
+  (lista "Quero" no `localStorage`) → stories → indicação (WhatsApp). Ordem e corte de telas
+  aprovados pela agência na prévia de design.
+- **Cenas ilustradas:** `app/amigo/retro-cenas.ts` (SVG estático, desenho que se pinta sozinho)
+  por `cenaDoDestino`: `china`, `japao`, `tailandia`, `peru`, `egito`, `islandia`; demais destinos
+  usam a cena `generica`. Textos de cada ponto alto em `textoDaViagem`.
+- **Story:** imagem 1080×1920 gerada no navegador (canvas) e enviada pelo menu de
+  compartilhar do celular (`navigator.share` com arquivo); sem suporte, baixa o PNG.
+
 ## 🤖 Extrair dados p/ Claude (double check do Relacionamento)
 
 Botão **"Extrair p/ Claude"** no header da expedição/pacote (`ExpedicaoHeader`), no drawer do

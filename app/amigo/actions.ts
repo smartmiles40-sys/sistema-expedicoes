@@ -1,4 +1,5 @@
 "use server";
+import { calcularRetrospectiva, type AmigoRetrospectiva } from "@/lib/retrospectiva/calcular";
 import { DEV_USE_MOCK_DATA } from "@/lib/dev-mode";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import {
@@ -136,6 +137,8 @@ export type AmigoDados = {
   nome: string;
   primeiro_nome: string;
   expedicoes: AmigoExpedicao[];
+  /** Retrospectiva do ano, personalizada pelas viagens da pessoa (null se não viajou no ano). */
+  retrospectiva: AmigoRetrospectiva | null;
 };
 
 /**
@@ -647,9 +650,19 @@ export async function entrarExpedAmigo(
   // Log de acesso (só em logins explícitos; auto-restore de sessão passa false).
   if (registrarLogin) await registrarAcessoExpedamigo(cpf, "login");
 
+  // Retrospectiva do ano: só com as viagens DESTA pessoa (best-effort — nunca quebra o login).
+  let retrospectiva: AmigoRetrospectiva | null = null;
+  try {
+    retrospectiva = calcularRetrospectiva({
+      cpf, pax, exps, hoje, ano: Number(hoje.slice(0, 4)), privadas: EXPEDICOES_PRIVADAS_AMIGO,
+    });
+  } catch {
+    retrospectiva = null;
+  }
+
   return {
     ok: true,
-    dados: { nome, primeiro_nome: nome.split(" ")[0], expedicoes },
+    dados: { nome, primeiro_nome: nome.split(" ")[0], expedicoes, retrospectiva },
     precisaTrocar,
   };
 }

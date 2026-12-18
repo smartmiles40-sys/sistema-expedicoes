@@ -18,6 +18,7 @@ import { Logo } from "@/components/ui/Logo";
 import { useTheme } from "@/components/layout/ThemeProvider";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { heroDoDestino, diaImgFallback, HERO_SLIDESHOW } from "./fotos";
+import { RetrospectivaCard, RetrospectivaConvite, RetrospectivaPlayer } from "./Retrospectiva";
 
 const STORAGE_KEY = "expedamigo-sessao";
 
@@ -58,6 +59,9 @@ export default function AmigoPage() {
   const [salvandoSenha, setSalvandoSenha] = React.useState(false);
   // Viagem aberta (null = tela inicial com a lista de expedições).
   const [selecionadaId, setSelecionadaId] = React.useState<string | null>(null);
+  // Retrospectiva do ano (personalizada): player aberto + convite da 1ª visita.
+  const [retroAberta, setRetroAberta] = React.useState(false);
+  const [conviteRetro, setConviteRetro] = React.useState(false);
 
   // Ao carregar, tenta restaurar a sessão salva (CPF + nascimento) e re-buscar.
   React.useEffect(() => {
@@ -239,6 +243,8 @@ export default function AmigoPage() {
   }
 
   // ---------- Área do viajante ----------
+  const retro = dados.retrospectiva;
+  const chaveConvite = retro ? `retro-convite-${retro.ano}-${cpf.replace(/\D/g, "")}` : "";
   const selecionada = selecionadaId ? dados.expedicoes.find((e) => e.id === selecionadaId) ?? null : null;
   const secoes = selecionada ? secoesDaExp(selecionada) : [];
 
@@ -294,8 +300,20 @@ export default function AmigoPage() {
         <HomeExpedicoes
           dados={dados}
           onAbrir={(id) => { setSelecionadaId(id); void registrarAcessoExpedamigo(cpf, "viagem_aberta", id); }}
+          onAbrirRetro={() => setRetroAberta(true)}
         />
       )}
+      {retro && conviteRetro && !retroAberta && (
+        <RetrospectivaConvite
+          retro={retro}
+          onAbrir={() => { setConviteRetro(false); setRetroAberta(true); }}
+          onDepois={() => setConviteRetro(false)}
+        />
+      )}
+      {retro && retroAberta && (
+        <RetrospectivaPlayer retro={retro} nome={dados.primeiro_nome} onFechar={() => setRetroAberta(false)} />
+      )}
+      <ConviteRetroGatilho chave={chaveConvite} ativo={!!retro && !precisaTrocar} onMostrar={() => setConviteRetro(true)} />
     </div>
   );
 }
@@ -736,7 +754,24 @@ function HeaderSlideshow({ imagens }: { imagens: string[] }) {
 }
 
 /** Tela inicial: saudação + grade das próximas expedições da pessoa. */
-function HomeExpedicoes({ dados, onAbrir }: { dados: AmigoDados; onAbrir: (id: string) => void }) {
+/** Mostra o convite da retrospectiva só na 1ª visita (marca no aparelho). */
+function ConviteRetroGatilho({ chave, ativo, onMostrar }: { chave: string; ativo: boolean; onMostrar: () => void }) {
+  React.useEffect(() => {
+    if (!ativo || !chave) return;
+    try {
+      if (localStorage.getItem(chave)) return;
+      localStorage.setItem(chave, "1");
+    } catch {
+      return;
+    }
+    const id = setTimeout(onMostrar, 700);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ativo, chave]);
+  return null;
+}
+
+function HomeExpedicoes({ dados, onAbrir, onAbrirRetro }: { dados: AmigoDados; onAbrir: (id: string) => void; onAbrirRetro: () => void }) {
   const expedicoesG = dados.expedicoes.filter((e) => e.tipo !== "pacote");
   const pacotes = dados.expedicoes.filter((e) => e.tipo === "pacote");
   // Guias só aparecem quando a pessoa (ex.: Acesso Master) vê os DOIS tipos.
@@ -767,6 +802,7 @@ function HomeExpedicoes({ dados, onAbrir }: { dados: AmigoDados; onAbrir: (id: s
       <div className="relative bg-[var(--portal-bg)]">
         <div className="incan-pattern pointer-events-none absolute inset-0 opacity-50" aria-hidden />
         <main className="relative mx-auto max-w-4xl px-4 pb-16 pt-8">
+          {dados.retrospectiva && <RetrospectivaCard retro={dados.retrospectiva} onAbrir={onAbrirRetro} />}
           {temGuias && (
             <div className="mb-6 inline-flex rounded-full border border-[var(--portal-border)] bg-[var(--portal-bg-2)] p-1">
               {([["expedicao", "Expedições", expedicoesG.length], ["pacote", "Pacotes", pacotes.length]] as const).map(([val, rotulo, n]) => (
