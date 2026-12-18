@@ -5,7 +5,7 @@
 // servidor em `AmigoDados.retrospectiva`, calculada em lib/retrospectiva/calcular.ts).
 
 import * as React from "react";
-import { Pause, Play, Share2, X } from "lucide-react";
+import { Pause, Play, Share2, Volume2, VolumeX, X } from "lucide-react";
 import type { AmigoRetrospectiva, RetroViagem } from "@/lib/retrospectiva/calcular";
 import { heroDoDestino } from "./fotos";
 import { CENAS } from "./retro-cenas";
@@ -16,6 +16,32 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 const mesDe = (iso: string) => MESES[Number(iso.slice(5, 7)) - 1] ?? "";
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const fmtData = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
+// ---------------------------------------------------------------------------
+// Trilha sonora (Mixkit, licença livre). Começa no TOQUE que abre a retrospectiva —
+// o navegador só deixa tocar som a partir de um gesto da pessoa.
+// ---------------------------------------------------------------------------
+let trilha: HTMLAudioElement | null = null;
+export function iniciarTrilha() {
+  if (typeof window === "undefined") return;
+  try {
+    if (!trilha) {
+      trilha = new Audio("/assets/retro/trilha.mp3");
+      trilha.loop = true;
+      trilha.volume = 0.7;
+    }
+    trilha.currentTime = 0;
+    void trilha.play().catch(() => {});
+  } catch { /* sem áudio */ }
+}
+function pararTrilha() {
+  try { trilha?.pause(); } catch { /* ignore */ }
+}
+function trilhaMudo(mudo: boolean) {
+  if (!trilha) return;
+  trilha.muted = mudo;
+  if (!mudo && trilha.paused) void trilha.play().catch(() => {});
+}
 
 // ---------------------------------------------------------------------------
 // Textos por cena (ponto alto de cada destino)
@@ -153,26 +179,30 @@ async function gerarStory(retro: AmigoRetrospectiva, nome: string): Promise<Blob
   return await new Promise((res) => c.toBlob((b) => res(b), "image/png"));
 }
 
-async function compartilharStory(retro: AmigoRetrospectiva, nome: string): Promise<string> {
-  const blob = await gerarStory(retro, nome);
-  if (!blob) return "Não foi possível gerar a imagem.";
-  const arquivo = new File([blob], `retrospectiva-${retro.ano}.png`, { type: "image/png" });
+/** Compartilha o story. Recebe o ARQUIVO JÁ PRONTO: o `navigator.share` precisa ser chamado
+ *  direto no toque (sem esperar nada antes), senão o celular bloqueia o menu de compartilhar. */
+function compartilharStory(arquivo: File | null, ano: number): Promise<string> {
+  if (!arquivo) return Promise.resolve("A imagem ainda está sendo preparada. Toque de novo em um segundo.");
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [arquivo] })) {
-    try {
-      await nav.share({ files: [arquivo], title: `Minha retrospectiva ${retro.ano}`, text: `Meu ${retro.ano} com a Se Tu For, Eu Vou! ${SITE}` });
-      return "Pronto! Escolha o Instagram e poste nos stories.";
-    } catch {
-      return "";
-    }
+    return nav
+      .share({ files: [arquivo], title: `Minha retrospectiva ${ano}`, text: `Meu ${ano} com a Se Tu For, Eu Vou!` })
+      .then(() => "Agora é só escolher o Instagram e postar nos stories.")
+      .catch((e: unknown) => (e instanceof DOMException && e.name === "AbortError" ? "" : baixarStory(arquivo)));
   }
-  const url = URL.createObjectURL(blob);
+  return Promise.resolve(baixarStory(arquivo));
+}
+
+function baixarStory(arquivo: File): string {
+  const url = URL.createObjectURL(arquivo);
   const a = document.createElement("a");
   a.href = url;
   a.download = arquivo.name;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return "Imagem salva. É só postar nos stories.";
+  return "Imagem salva no seu aparelho. Abra o Instagram, crie um story e escolha a imagem da galeria.";
 }
 
 // ---------------------------------------------------------------------------
@@ -184,6 +214,9 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
   const [i, setI] = React.useState(0);
   const [pausado, setPausado] = React.useState(false);
   const [aviso, setAviso] = React.useState("");
+  const [mudo, setMudo] = React.useState(false);
+  const [story, setStory] = React.useState<File | null>(null);
+  const [storyUrl, setStoryUrl] = React.useState<string | null>(null);
   const [quero, setQuero] = React.useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem(`retro-quero-${retro.ano}`) ?? "[]") as string[]; } catch { return []; }
   });
@@ -195,6 +228,23 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
     try { localStorage.setItem(`retro-quero-${retro.ano}`, JSON.stringify(quero)); } catch { /* sem storage */ }
   }, [quero, retro.ano]);
 
+  // Story pronto desde a abertura (o compartilhar precisa do arquivo na hora do toque).
+  React.useEffect(() => {
+    let url: string | null = null;
+    let vivo = true;
+    void gerarStory(retro, nome).then((b) => {
+      if (!b || !vivo) return;
+      url = URL.createObjectURL(b);
+      setStory(new File([b], `retrospectiva-${retro.ano}.png`, { type: "image/png" }));
+      setStoryUrl(url);
+    });
+    return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
+  }, [retro, nome]);
+
+  // Música: para ao fechar; acompanha pausa e mudo.
+  React.useEffect(() => () => pararTrilha(), []);
+  React.useEffect(() => { trilhaMudo(mudo || pausado); }, [mudo, pausado]);
+
   const destinos = retro.viagens.map((v) => v.destino);
 
   const telas: Tela[] = React.useMemo(() => {
@@ -202,18 +252,19 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
     t.push({ key: "aviao", dur: 4200, render: () => <TelaAviao nome={nome} ano={retro.ano} /> });
     t.push({ key: "passaporte", dur: 4600 + retro.viagens.length * 450, render: () => <TelaPassaporte retro={retro} /> });
     retro.viagens.forEach((v, k) => t.push({ key: `v${k}`, dur: 5200, claro: true, render: () => <TelaDestino v={v} /> }));
-    if (retro.total_pessoas > 0) t.push({ key: "turma", dur: 6000, render: () => <TelaTurma retro={retro} /> });
+    if (retro.total_pessoas > 0) t.push({ key: "turma", dur: 6000, render: () => <TelaTurma retro={retro} onShare={irStories} /> });
     t.push({ key: "numeros", dur: 6500, render: () => <TelaNumeros retro={retro} /> });
-    if (retro.proximas.length > 0) t.push({ key: "proximo", dur: null, claro: true, render: () => <TelaProximo retro={retro} quero={quero} setQuero={setQuero} /> });
+    if (retro.proximas.length > 0) t.push({ key: "proximo", dur: null, claro: true, render: () => <TelaProximo retro={retro} quero={quero} setQuero={setQuero} onContinuar={() => setI((x) => x + 1)} /> });
     t.push({ key: "stories", dur: null, render: () => (
-      <TelaStories retro={retro} nome={nome} onShare={async () => setAviso(await compartilharStory(retro, nome))} onReplay={() => setI(0)} onFechar={onFechar} />
+      <TelaStories retro={retro} preview={storyUrl} onShare={() => { void compartilharStory(story, retro.ano).then(setAviso); }} onReplay={() => { iniciarTrilha(); setI(0); }} onContinuar={() => setI((x) => x + 1)} />
     ) });
     t.push({ key: "indique", dur: null, render: () => <TelaIndique ano={retro.ano} destinos={destinos} onFechar={onFechar} /> });
     return t;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [retro, nome, quero]);
+  }, [retro, nome, quero, story, storyUrl]);
 
   const tela = telas[Math.min(i, telas.length - 1)];
+  function irStories() { setPausado(false); setAviso(""); setI(telas.findIndex((x) => x.key === "stories")); }
   const ir = React.useCallback((d: number) => {
     setAviso("");
     setPausado(false);
@@ -259,12 +310,12 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85" role="dialog" aria-modal="true" aria-label={`Sua retrospectiva ${retro.ano}`}>
       <style>{CSS}</style>
       <div className="rt-raiz relative h-[100dvh] w-full max-w-[440px] overflow-hidden bg-[#09282b] text-[#f8f6f7] sm:h-[92dvh] sm:rounded-[28px]">
-        <div key={tela.key} className="rt-tela absolute inset-0" onPointerDown={down} onPointerUp={up} onPointerLeave={() => holdT.current && clearTimeout(holdT.current)}>
+        <div key={tela.key} className="rt-tela absolute inset-x-0" style={{ top: "env(safe-area-inset-top, 0px)", bottom: "env(safe-area-inset-bottom, 0px)" }} onPointerDown={down} onPointerUp={up} onPointerLeave={() => holdT.current && clearTimeout(holdT.current)}>
           {tela.render()}
         </div>
 
         {/* Barra superior: progresso + compartilhar + pausar + fechar */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/35 to-transparent px-3 pb-6 pt-2">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/40 to-transparent px-3 pb-6" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
           <div className="flex gap-1">
             {telas.map((t, k) => (
               <div key={t.key} className="h-[3px] flex-1 overflow-hidden rounded bg-white/30">
@@ -277,18 +328,21 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
           </div>
           <div className="pointer-events-auto mt-2 flex items-center gap-1">
             {tela.key !== "stories" && (
-              <button type="button" onClick={() => { setPausado(false); setI(telas.findIndex((t) => t.key === "stories")); }}
+              <button type="button" onClick={irStories}
                 className="flex h-9 items-center gap-1.5 rounded-full bg-[#cced60] px-3.5 text-[13px] font-bold text-[#09282b] shadow-lg">
                 <Share2 size={14} aria-hidden /> Compartilhar
               </button>
             )}
             <div className="flex-1" />
+            <button type="button" onClick={() => setMudo((m) => !m)} aria-label={mudo ? "Ligar som" : "Desligar som"} className="flex h-11 w-11 items-center justify-center text-white">
+              {mudo ? <VolumeX size={19} aria-hidden /> : <Volume2 size={19} aria-hidden />}
+            </button>
             {!interativa && (
               <button type="button" onClick={() => setPausado((p) => !p)} aria-label={pausado ? "Continuar" : "Pausar"} className="flex h-11 w-11 items-center justify-center text-white">
                 {pausado ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}
               </button>
             )}
-            <button type="button" onClick={onFechar} aria-label="Fechar retrospectiva" className="flex h-11 w-11 items-center justify-center text-white">
+            <button type="button" onClick={() => { pararTrilha(); onFechar(); }} aria-label="Fechar retrospectiva" className="flex h-11 w-11 items-center justify-center text-white">
               <X size={22} aria-hidden />
             </button>
           </div>
@@ -390,32 +444,21 @@ function TelaDestino({ v }: { v: RetroViagem }) {
   );
 }
 
-function TelaTurma({ retro }: { retro: AmigoRetrospectiva }) {
-  const max = Math.max(1, ...retro.cidades.map((c) => c.n));
+function TelaTurma({ retro, onShare }: { retro: AmigoRetrospectiva; onShare: () => void }) {
   return (
-    <div className="absolute inset-0 bg-[#121a52] px-6 pb-10 pt-24">
+    <div className="absolute inset-0 flex flex-col bg-[#121a52] px-6 pb-8 pt-24">
       <Eyebrow>QUEM VIVEU ISSO COM VOCÊ</Eyebrow>
-      <div className="rt-num mt-4 text-[120px] font-semibold leading-none text-[#cced60]" style={{ fontFamily: SERIF }}>{retro.total_pessoas}</div>
-      <h2 className="rt-in mt-2 text-[28px] font-semibold leading-[1.1]" style={{ fontFamily: SERIF, animationDelay: ".6s" }}>
+      <div className="rt-num mt-6 text-[150px] font-semibold leading-none text-[#cced60]" style={{ fontFamily: SERIF }}>{retro.total_pessoas}</div>
+      <h2 className="rt-in mt-3 text-[30px] font-semibold leading-[1.1]" style={{ fontFamily: SERIF, animationDelay: ".6s" }}>
         {retro.total_pessoas === 1 ? "pessoa viajou" : "pessoas viajaram"} com você em {retro.ano}.
       </h2>
-      {retro.cidades.length > 0 && (
-        <div className="rt-in mt-8 rounded-2xl border border-white/15 bg-white/[0.06] p-4" style={{ animationDelay: "1.1s" }}>
-          <div className="mb-3 text-[11px] font-extrabold tracking-[0.18em] text-white/70">
-            DE {plural(retro.total_cidades, "CIDADE", "CIDADES")}. AS QUE MAIS APARECERAM:
-          </div>
-          {retro.cidades.map((c, k) => (
-            <div key={c.cidade} className="mb-2.5 flex items-center gap-3 text-[13px] font-semibold">
-              <span className="w-28 shrink-0 truncate">{c.cidade}</span>
-              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                <span className="rt-barra block h-full rounded-full bg-[#cced60]" style={{ width: `${(c.n / max) * 100}%`, animationDelay: `${1.3 + k * 0.12}s` }} />
-              </span>
-              <span className="w-6 text-right tabular-nums">{c.n}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      <p className="rt-in absolute inset-x-6 bottom-7 text-[11px] text-white/60" style={{ animationDelay: "1.6s" }}>Dados das suas turmas, só em número. Nenhum nome aparece.</p>
+      <p className="rt-in mt-4 text-[16px] leading-relaxed text-white/80" style={{ animationDelay: "1s" }}>
+        Gente que chegou sem conhecer ninguém e voltou com histórias em comum.
+      </p>
+      <div className="flex-1" />
+      <button type="button" onClick={onShare} className="rt-in relative z-10 flex h-12 items-center justify-center gap-2 rounded-full bg-[#cced60] text-[15px] font-bold text-[#09282b]" style={{ animationDelay: "1.4s" }}>
+        <Share2 size={16} aria-hidden /> Compartilhar nos stories
+      </button>
     </div>
   );
 }
@@ -449,7 +492,7 @@ function TelaNumeros({ retro }: { retro: AmigoRetrospectiva }) {
   );
 }
 
-function TelaProximo({ retro, quero, setQuero }: { retro: AmigoRetrospectiva; quero: string[]; setQuero: React.Dispatch<React.SetStateAction<string[]>> }) {
+function TelaProximo({ retro, quero, setQuero, onContinuar }: { retro: AmigoRetrospectiva; quero: string[]; setQuero: React.Dispatch<React.SetStateAction<string[]>>; onContinuar: () => void }) {
   const toggle = (id: string) => setQuero((q) => (q.includes(id) ? q.filter((x) => x !== id) : [...q, id]));
   return (
     <div className="absolute inset-0 overflow-y-auto bg-[#f8f6f7] px-5 pb-8 pt-24 text-[#09282b]">
@@ -477,29 +520,23 @@ function TelaProximo({ retro, quero, setQuero }: { retro: AmigoRetrospectiva; qu
         })}
       </div>
       <p className="mt-3 text-[13px] text-[#325a5e]">
-        {quero.length > 0 ? `${plural(quero.length, "destino", "destinos")} na sua lista.` : "Toque para montar a sua lista."}
+        {quero.length > 0 ? `${plural(quero.length, "destino", "destinos")} na sua lista, guardada aqui no portal.` : "Toque para montar a sua lista."}
       </p>
-      <a href={SITE} target="_blank" rel="noopener noreferrer" className="mt-4 flex h-12 items-center justify-center rounded-full bg-[#09282b] text-[15px] font-bold text-[#cced60]">
-        Ver datas e roteiros
-      </a>
+      <button type="button" onClick={onContinuar} className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-[#09282b] text-[15px] font-bold text-[#cced60]">
+        Continuar
+      </button>
     </div>
   );
 }
 
-function TelaStories({ retro, nome, onShare, onReplay, onFechar }: { retro: AmigoRetrospectiva; nome: string; onShare: () => void; onReplay: () => void; onFechar: () => void }) {
-  const [prev, setPrev] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    let url: string | null = null;
-    gerarStory(retro, nome).then((b) => { if (b) { url = URL.createObjectURL(b); setPrev(url); } });
-    return () => { if (url) URL.revokeObjectURL(url); };
-  }, [retro, nome]);
+function TelaStories({ retro, preview, onShare, onReplay, onContinuar }: { retro: AmigoRetrospectiva; preview: string | null; onShare: () => void; onReplay: () => void; onContinuar: () => void }) {
   return (
-    <div className="absolute inset-0 flex flex-col bg-[#09282b] px-6 pb-8 pt-24">
+    <div className="absolute inset-0 flex flex-col bg-[#09282b] px-6 pb-6 pt-24">
       <Eyebrow>PARA OS STORIES</Eyebrow>
       <h2 className="mt-2 text-[26px] font-semibold" style={{ fontFamily: SERIF }}>Seu {retro.ano} num story.</h2>
       <div className="my-4 flex min-h-0 flex-1 items-center justify-center">
-        {prev ? (
-          <img src={prev} alt={`Story da sua retrospectiva ${retro.ano}`} className="h-full w-auto max-w-full rounded-2xl object-contain shadow-[0_20px_50px_rgba(0,0,0,.5)]" />
+        {preview ? (
+          <img src={preview} alt={`Story da sua retrospectiva ${retro.ano}`} className="h-full w-auto max-w-full rounded-2xl object-contain shadow-[0_20px_50px_rgba(0,0,0,.5)]" />
         ) : (
           <div className="h-full w-[60%] animate-pulse rounded-2xl bg-white/10" />
         )}
@@ -509,7 +546,7 @@ function TelaStories({ retro, nome, onShare, onReplay, onFechar }: { retro: Amig
       </button>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5">
         <button type="button" onClick={onReplay} className="h-11 rounded-full border border-white/25 text-[14px]">Ver de novo</button>
-        <button type="button" onClick={onFechar} className="h-11 rounded-full border border-white/25 text-[14px]">Voltar ao portal</button>
+        <button type="button" onClick={onContinuar} className="h-11 rounded-full border border-white/25 text-[14px]">Continuar</button>
       </div>
     </div>
   );
@@ -528,7 +565,7 @@ function TelaIndique({ ano, destinos, onFechar }: { ano: number; destinos: strin
         className="flex h-[52px] items-center justify-center rounded-full bg-[#cced60] text-[15px] font-bold text-[#09282b]">
         Convidar pelo WhatsApp
       </a>
-      <button type="button" onClick={onFechar} className="mt-2 h-11 text-[15px] text-[#cbd8ce] underline">Agora não, voltar ao portal</button>
+      <button type="button" onClick={() => { pararTrilha(); onFechar(); }} className="mt-2 h-11 text-[15px] text-[#cbd8ce] underline">Agora não, voltar ao portal</button>
     </div>
   );
 }
@@ -538,7 +575,7 @@ function TelaIndique({ ano, destinos, onFechar }: { ano: number; destinos: strin
 // ---------------------------------------------------------------------------
 export function RetrospectivaCard({ retro, onAbrir }: { retro: AmigoRetrospectiva; onAbrir: () => void }) {
   return (
-    <button type="button" onClick={onAbrir}
+    <button type="button" onClick={() => { iniciarTrilha(); onAbrir(); }}
       className="relative mb-6 block w-full overflow-hidden rounded-[22px] bg-[#09282b] p-5 text-left text-white shadow-lg">
       <span className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#cced60]/20 blur-2xl" aria-hidden />
       <span className="inline-block rounded-full bg-[#cced60] px-2.5 py-0.5 text-[11px] font-bold text-[#09282b]">Novo</span>
@@ -561,7 +598,7 @@ export function RetrospectivaConvite({ retro, onAbrir, onDepois }: { retro: Amig
         <p className="mt-2 text-[15px] leading-relaxed text-[#2b4446]">Aperte os cintos e vamos voar: seu passaporte do ano está pronto, com cada destino que você viveu.</p>
         <div className="mt-5 flex gap-2.5">
           <button type="button" onClick={onDepois} className="h-12 flex-1 rounded-full border border-[#9fb2b0] text-[15px]">Depois</button>
-          <button type="button" onClick={onAbrir} className="h-12 flex-[2] rounded-full bg-[#cced60] text-[15px] font-bold">Apertar os cintos e voar</button>
+          <button type="button" onClick={() => { iniciarTrilha(); onAbrir(); }} className="h-12 flex-[2] rounded-full bg-[#cced60] text-[15px] font-bold">Apertar os cintos e voar</button>
         </div>
       </div>
     </div>

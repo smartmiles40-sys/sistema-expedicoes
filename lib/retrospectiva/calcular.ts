@@ -170,6 +170,7 @@ export function calcularRetrospectiva(opts: {
     const e = expById.get(expId);
     if (!expOk(e) || !vividaNoAno(e)) continue;
     for (const p of linhas) {
+      if (p.tipo === "Líder") continue; // líder da agência não entra no ranking de viajantes
       const k = chavePessoa(p);
       const s = viagensNoAno.get(k) ?? new Set<string>();
       s.add(expId);
@@ -179,7 +180,7 @@ export function calcularRetrospectiva(opts: {
   const minhaQtd = viagens.length;
   const total = viagensNoAno.size;
   let topPercent: number | null = null;
-  if (total >= 10) {
+  if (total >= 10 && viagensNoAno.has(meuChave)) {
     const naFrenteOuEmpate = [...viagensNoAno.values()].filter((s) => s.size >= minhaQtd).length;
     const pct = Math.max(1, Math.ceil((naFrenteOuEmpate / total) * 100));
     if (pct <= 30 && minhaQtd >= 2) topPercent = pct;
