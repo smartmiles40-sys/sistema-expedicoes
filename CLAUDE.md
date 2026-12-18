@@ -690,9 +690,13 @@ pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no l
   indicação (WhatsApp). Trilha `public/assets/retro/trilha.mp3` (Mixkit) começa no toque que abre;
   botão de som; para ao fechar. Barra de topo respeita `safe-area-inset-top` (iPhone). Ordem e corte de telas
   aprovados pela agência na prévia de design.
-- **Cenas ilustradas:** `app/amigo/retro-cenas.ts` (SVG estático, desenho que se pinta sozinho)
-  por `cenaDoDestino`: `china`, `japao`, `tailandia`, `peru`, `egito`, `islandia`; demais destinos
-  usam a cena `generica`. Textos de cada ponto alto em `textoDaViagem`.
+- **Cenas ilustradas:** ilustrações em aquarela geradas por IA (Canva) em
+  `public/assets/retro/cena-<cena>.jpg` (900×1200), escolhidas por `cenaDoDestino`: `china`,
+  `japao`, `tailandia`, `peru`, `egito` (estilo baixo-relevo), `islandia`; demais destinos usam
+  `cena-generica.jpg`. Animação só em CSS (`TelaDestino`): a mesma imagem entra primeiro em
+  preto e branco como esboço (`.rt-esboco`, revelado da esquerda p/ direita) e depois a cor
+  floresce do centro (`.rt-cor`). Destino novo = gerar a imagem e acrescentar a chave em
+  `cenaDoDestino`. Textos de cada ponto alto em `textoDaViagem`.
 - **Story:** imagem 1080×1920 gerada no navegador (canvas) **ao abrir o player** e enviada pelo menu
   de compartilhar do celular (`navigator.share` com arquivo, chamado direto no toque — esperar a
   geração antes faz o celular bloquear o menu); sem suporte, baixa o PNG e explica como postar.

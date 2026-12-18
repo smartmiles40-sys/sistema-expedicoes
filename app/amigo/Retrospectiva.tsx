@@ -8,7 +8,6 @@ import * as React from "react";
 import { Pause, Play, Share2, Volume2, VolumeX, X } from "lucide-react";
 import type { AmigoRetrospectiva, RetroViagem } from "@/lib/retrospectiva/calcular";
 import { heroDoDestino } from "./fotos";
-import { CENAS } from "./retro-cenas";
 
 const SITE = "https://setuforeuvouviagens.com.br";
 const SERIF = "var(--font-fraunces), Georgia, serif";
@@ -412,10 +411,14 @@ function TelaPassaporte({ retro }: { retro: AmigoRetrospectiva }) {
 
 function TelaDestino({ v }: { v: RetroViagem }) {
   const tx = textoDaViagem(v);
-  const svg = CENAS[v.cena] ?? CENAS.generica;
+  const img = `/assets/retro/cena-${v.cena || "generica"}.jpg`;
   return (
     <div className="rt-dr absolute inset-0 bg-[#f8f6f7] text-[#09282b]">
-      <svg className="absolute left-0 top-0 h-[64%] w-full" viewBox="0 0 390 520" preserveAspectRatio="xMidYMid slice" aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
+      {/* Ilustração: primeiro o esboço em traço (desenha da esquerda p/ direita), depois a aquarela floresce. */}
+      <div className="absolute left-0 top-0 h-[64%] w-full overflow-hidden" aria-hidden>
+        <img src={img} alt="" className="rt-esboco absolute inset-0 h-full w-full object-cover" />
+        <img src={img} alt="" className="rt-cor absolute inset-0 h-full w-full object-cover" />
+      </div>
       <div className="absolute inset-x-0 top-[55%] h-[9%] bg-gradient-to-b from-transparent to-[#f8f6f7]" />
       <div className="rt-selo absolute right-4 top-20" style={{ color: tx.stampClaro ? "#f8f6f7" : "#09282b" }} aria-hidden>
         <svg width="84" height="84" viewBox="0 0 120 120">
@@ -609,6 +612,11 @@ export function RetrospectivaConvite({ retro, onAbrir, onDepois }: { retro: Amig
 // Animações (escopadas por prefixo rt-)
 // ---------------------------------------------------------------------------
 const CSS = `
+.rt-esboco{filter:grayscale(1) contrast(1.9) brightness(1.22);mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(100deg,#000 45%,transparent 55%);mask-image:linear-gradient(100deg,#000 45%,transparent 55%);-webkit-mask-size:260% 100%;mask-size:260% 100%;-webkit-mask-position:100% 0;mask-position:100% 0;animation:rt-esboco 1.3s cubic-bezier(.45,0,.25,1) .1s forwards}
+@keyframes rt-esboco{to{-webkit-mask-position:0 0;mask-position:0 0}}
+.rt-cor{opacity:0;-webkit-mask-image:radial-gradient(circle at 50% 55%,#000 40%,transparent 62%);mask-image:radial-gradient(circle at 50% 55%,#000 40%,transparent 62%);-webkit-mask-size:20% 20%;mask-size:20% 20%;-webkit-mask-position:50% 55%;mask-position:50% 55%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:rt-floresce 1.5s cubic-bezier(.3,.6,.3,1) 1.15s forwards,rt-respira 9s ease-in-out 2.6s infinite alternate}
+@keyframes rt-floresce{0%{opacity:.2;-webkit-mask-size:20% 20%;mask-size:20% 20%;filter:saturate(1.4) blur(3px)}60%{opacity:1}100%{opacity:1;-webkit-mask-size:420% 420%;mask-size:420% 420%;filter:none}}
+@keyframes rt-respira{from{transform:scale(1)}to{transform:scale(1.06)}}
 @keyframes rt-fill{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes rt-sheet{from{transform:translateY(100%)}to{transform:none}}
 @keyframes rt-entra{from{opacity:0;transform:translateY(18px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
@@ -647,5 +655,5 @@ const CSS = `
 @keyframes rt-pulsa{from{transform:translateX(-50%) scale(.9);opacity:.7}to{transform:translateX(-50%) scale(1.08);opacity:1}}
 @keyframes rt-cresce{from{transform:scaleX(0)}to{transform:none}}
 .rt-barra{transform-origin:left;animation:rt-cresce .8s cubic-bezier(.2,.9,.25,1) both}
-@media (prefers-reduced-motion:reduce){.rt-raiz *,.rt-raiz{animation:none!important;transition:none!important}.rt-raiz .rt-ik{stroke-dashoffset:0}.rt-raiz .rt-wsh,.rt-raiz .rt-carimbo,.rt-raiz .rt-selo{opacity:1}}
+@media (prefers-reduced-motion:reduce){.rt-raiz *,.rt-raiz{animation:none!important;transition:none!important}.rt-raiz .rt-ik{stroke-dashoffset:0}.rt-raiz .rt-wsh,.rt-raiz .rt-carimbo,.rt-raiz .rt-selo,.rt-raiz .rt-cor{opacity:1}.rt-raiz .rt-cor{-webkit-mask:none;mask:none}}
 `;
