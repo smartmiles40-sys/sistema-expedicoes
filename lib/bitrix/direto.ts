@@ -126,5 +126,15 @@ export async function criarNegocioDireto(
   if (contato) fields.CONTACT_ID = contato;
   const r = await chamar<number>(base, "crm.deal.add", { fields, params: { REGISTER_SONET_EVENT: "Y" } });
   if (!r.ok) return { ok: false, erro: `crm.deal.add: ${r.erro}` };
-  return { ok: true, dealId: String(r.result), jaExistia: false };
+  const dealId = String(r.result);
+  // Uma automação do Bitrix renomeia o card ao nascer ("ID #60855"), e aí o destino
+  // some do quadro. Espera a automação rodar e reaplica o título (verificado: depois
+  // do nascimento, o título ajustado fica).
+  for (const espera of [3000, 4000]) {
+    await new Promise((ok) => setTimeout(ok, espera));
+    const g = await chamar<{ TITLE: string }>(base, "crm.deal.get", { id: dealId });
+    if (g.ok && g.result?.TITLE === p.titulo) break;
+    await chamar(base, "crm.deal.update", { id: dealId, fields: { TITLE: p.titulo } });
+  }
+  return { ok: true, dealId, jaExistia: false };
 }
