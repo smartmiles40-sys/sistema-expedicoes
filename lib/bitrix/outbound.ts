@@ -94,3 +94,47 @@ export async function enviarPassageiroParaBitrix(
     return { enviado: false, motivo: "erro de rede" };
   }
 }
+
+/**
+ * Interesse numa expedição (botão "Quero" da retrospectiva no Portal do Viajante).
+ * O n8n cria um card NOVO no funil de Relacionamento do Bitrix com nome, destino e
+ * expedição de interesse. Webhook PRÓPRIO (N8N_BITRIX_INTERESSE_URL), separado do de
+ * inscrição, pra não cair no fluxo que atualiza negócio existente.
+ */
+export type InteresseOutbound = {
+  evento: "interesse_expedicao";
+  origem: string;
+  nome_completo: string;
+  cpf: string;
+  email: string | null;
+  telefone: string | null;
+  bitrix_contact_id: string | null;
+  destino: string;
+  expedicao_codigo: string | null;
+  expedicao_nome: string;
+  data_embarque: string | null;
+  /** Título sugerido pro card. */
+  titulo: string;
+};
+
+export async function enviarInteresseParaBitrix(
+  payload: InteresseOutbound,
+): Promise<{ enviado: boolean; motivo?: string }> {
+  const url = process.env.N8N_BITRIX_INTERESSE_URL;
+  if (!url) return { enviado: false, motivo: "N8N_BITRIX_INTERESSE_URL não configurada" };
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-webhook-secret": process.env.WEBHOOK_SECRET ?? "" },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      console.error(`[bitrix-outbound] n8n respondeu ${resp.status} para interesse_expedicao`);
+      return { enviado: false, motivo: `n8n status ${resp.status}` };
+    }
+    return { enviado: true };
+  } catch (err) {
+    console.error("[bitrix-outbound] falha ao enviar interesse:", err);
+    return { enviado: false, motivo: "erro de rede" };
+  }
+}

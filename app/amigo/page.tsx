@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { formatDate, daysUntil, cn } from "@/lib/utils";
 import {
-  entrarExpedAmigo, definirSenhaExpedAmigo, registrarAcessoExpedamigo, gerarTokenInscricao,
+  entrarExpedAmigo, definirSenhaExpedAmigo, registrarAcessoExpedamigo, gerarTokenInscricao, registrarInteresseExpedicao,
   type AmigoDados, type AmigoExpedicao, type AmigoRoteiroDia,
 } from "./actions";
 import { Logo } from "@/components/ui/Logo";
@@ -311,7 +311,7 @@ export default function AmigoPage() {
         />
       )}
       {retro && retroAberta && (
-        <RetrospectivaPlayer retro={retro} nome={dados.primeiro_nome} onFechar={() => setRetroAberta(false)} />
+        <RetrospectivaPlayer retro={retro} nome={dados.primeiro_nome} onFechar={() => setRetroAberta(false)} onQuero={(id) => void registrarInteresseExpedicao(cpf, senha, id)} />
       )}
       <ConviteRetroGatilho chave={chaveConvite} ativo={!!retro && !precisaTrocar} onMostrar={() => setConviteRetro(true)} />
     </div>

@@ -134,3 +134,33 @@ curl http://localhost:3000/api/health
 ## 8. Health check
 
 `GET /api/health` retorna `{ ok: true, time: "..." }`. Configure o n8n pra monitorar a cada 5 min e disparar alerta se cair.
+
+
+## Interesse em expedição (retrospectiva → card no Relacionamento)
+
+Quando o viajante toca em **"+ Quero"** numa expedição na retrospectiva do Portal do Viajante, o sistema faz
+`POST` em **`N8N_BITRIX_INTERESSE_URL`** (env na Vercel) com header `x-webhook-secret: <WEBHOOK_SECRET>`:
+
+```json
+{
+  "evento": "interesse_expedicao",
+  "origem": "retrospectiva",
+  "nome_completo": "Fulana de Tal",
+  "cpf": "00000000000",
+  "email": "fulana@exemplo.com",
+  "telefone": "11999999999",
+  "bitrix_contact_id": "12345",
+  "destino": "Islândia",
+  "expedicao_codigo": "ISL-2027-03",
+  "expedicao_nome": "Islândia – Mar 2027",
+  "data_embarque": "2027-03-10",
+  "titulo": "Interesse Islândia · Fulana de Tal"
+}
+```
+
+Workflow no n8n (novo, separado do de inscrição):
+1. **Webhook** (POST) → conferir o header `x-webhook-secret`.
+2. **Bitrix `crm.deal.add`** no funil **Comercial 2 - Relacionamento** (`CATEGORY_ID` desse funil, etapa
+   "Aguardando Resposta"): `TITLE` = `titulo`, `CONTACT_ID` = `bitrix_contact_id` (se vier vazio, buscar/criar o
+   contato por telefone/e-mail), `COMMENTS` = destino + expedição + data de embarque.
+3. Responder 200. Um card por pessoa+expedição: o sistema já evita repetição.

@@ -704,8 +704,15 @@ pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no l
   TODAS as telas: **"Salvar vídeo"** (mostra "Vídeo X%" enquanto grava; no celular abre o menu
   do sistema com "Salvar vídeo", no computador baixa) e **"Compartilhar"** (leva ao Instagram:
   menu do celular já com o vídeo — o Instagram aparece como destino; sem esse menu, baixa e abre
-  `instagram://story-camera`). Marca d'água **@setuforeuvouviagens** (`marcaDagua`/`INSTAGRAM_AGENCIA`) em todo quadro do vídeo, no story PNG e sobreposta em todas as telas do player. Site nenhum consegue jogar o arquivo direto dentro do Instagram
+  `instagram://story-camera`). Marca d'água **@setuforeuvouviagens** (`marcaDagua`/`INSTAGRAM_AGENCIA`) no estilo "@ de criador" (só texto branco meio transparente com sombra, sem pílula) em todo quadro do vídeo e no story PNG (rodapé, abaixo dos textos) e sobreposta em todas as telas do player (logo abaixo da barra de topo; nenhuma tela tem texto ali). Site nenhum consegue jogar o arquivo direto dentro do Instagram
   sem o menu do sistema. Sem `MediaRecorder` → cai na imagem do story.
+- **"Quero" vira card no Bitrix (migration 0069):** na tela "Monte seu próximo ano", marcar um destino chama
+  `registrarInteresseExpedicao(cpf, senha, expedicaoId)` (`app/amigo/actions.ts`; reverifica a senha do portal),
+  grava em `interesses_expedicao` (unique cpf+expedição → 1 card por pessoa+expedição; `enviado_bitrix`) e manda
+  `{evento:"interesse_expedicao", nome_completo, cpf, email, telefone, bitrix_contact_id, destino, expedicao_codigo,
+  expedicao_nome, data_embarque, titulo}` pro webhook **`N8N_BITRIX_INTERESSE_URL`** (`enviarInteresseParaBitrix` em
+  `lib/bitrix/outbound.ts`, header `x-webhook-secret`). O n8n cria o negócio no funil **Comercial 2 - Relacionamento**.
+  Sem a env, só grava (e tenta de novo no próximo toque). Desmarcar não apaga o card.
 - **Story:** imagem 1080×1920 gerada no navegador (canvas) **ao abrir o player** e enviada pelo menu
   de compartilhar do celular (`navigator.share` com arquivo, chamado direto no toque — esperar a
   geração antes faz o celular bloquear o menu); sem suporte, baixa o PNG e explica como postar.

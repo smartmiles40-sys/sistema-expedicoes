@@ -15,6 +15,7 @@ import { soDigitosCpf } from "@/lib/cpf";
 import { hashSenhaAcesso, senhaNovaValida } from "@/lib/acesso-senha";
 import { assinarTokenInscricao } from "@/lib/inscricao/token";
 import { verificarTokenAcesso } from "@/lib/expedamigo/first-access-token";
+import { enviarInteresseParaBitrix } from "@/lib/bitrix/outbound";
 import type {
   PassageiroRow, ExpedicaoRow, LinkExpedicaoRow, QuartoRow, AlocacaoQuartoRow,
   RoteiroDiaRow, ExpedicaoVooRow, ExpedicaoPasseioRow, ExpedicaoInfoRow,
@@ -833,4 +834,74 @@ export async function definirSenhaPorTokenAcesso(
   // Loga o 1º acesso (criação da senha pelo link mágico) — best-effort, não quebra o fluxo.
   await registrarAcessoExpedamigo(cpf, "primeiro_acesso", row.expedicao_id);
   return { ok: true, cpf };
+}
+
+/**
+ * "Quero" da retrospectiva: registra o interesse da pessoa numa expedição aberta e
+ * manda pro Bitrix (card no funil Relacionamento, via n8n). Reverifica a senha do
+ * portal (só quem está logado cria card). Um card por pessoa+expedição: se já foi
+ * enviado, não manda de novo; se falhou antes, tenta de novo. Best-effort.
+ */
+export async function registrarInteresseExpedicao(
+  cpfRaw: string,
+  senhaRaw: string,
+  expedicaoId: string,
+  origem = "retrospectiva",
+): Promise<{ ok: boolean; enviado?: boolean; error?: string }> {
+  try {
+    const cpf = soDigitosCpf(cpfRaw ?? "");
+    if (cpf.length !== 11 || !expedicaoId) return { ok: false, error: "Dados inválidos." };
+    if (DEV_USE_MOCK_DATA) return { ok: true, enviado: false };
+
+    const sb = createServiceRoleClient();
+    const { data: acc } = await sb.from("acesso_senhas").select("senha_hash,senha_provisoria").eq("cpf", cpf).maybeSingle();
+    const a = acc as { senha_hash: string | null; senha_provisoria: string | null } | null;
+    const senha = senhaRaw ?? "";
+    let okSenha = false;
+    if (a?.senha_hash) okSenha = (await hashSenhaAcesso(cpf, senha)) === a.senha_hash;
+    else if (a?.senha_provisoria) okSenha = senha === a.senha_provisoria;
+    if (!okSenha) return { ok: false, error: "Sessão expirada." };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const loose = sb as any;
+    const { data: ja } = await loose.from("interesses_expedicao").select("id,enviado_bitrix")
+      .eq("cpf", cpf).eq("expedicao_id", expedicaoId).maybeSingle();
+    if (ja?.enviado_bitrix) return { ok: true, enviado: true };
+    if (!ja) {
+      await loose.from("interesses_expedicao").upsert({ cpf, expedicao_id: expedicaoId, origem }, { onConflict: "cpf,expedicao_id", ignoreDuplicates: true });
+    }
+
+    const { data: exp } = await sb.from("expedicoes").select("id,nome,codigo,destino,data_embarque").eq("id", expedicaoId).maybeSingle();
+    if (!exp) return { ok: false, error: "Expedição não encontrada." };
+    const fmt = `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`;
+    const { data: linhas } = await sb.from("passageiros")
+      .select("nome_completo,email,telefone,bitrix_contact_id,updated_at")
+      .in("cpf", [cpf, fmt]).order("updated_at", { ascending: false }).limit(5);
+    const rows = (linhas ?? []) as { nome_completo: string; email: string | null; telefone: string | null; bitrix_contact_id: string | null }[];
+    const pega = <K extends keyof (typeof rows)[number]>(k: K) => rows.find((r) => r[k])?.[k] ?? null;
+    const nome = (pega("nome_completo") as string | null) ?? "Viajante";
+    const e = exp as { nome: string; codigo: string | null; destino: string; data_embarque: string | null };
+
+    const r = await enviarInteresseParaBitrix({
+      evento: "interesse_expedicao",
+      origem,
+      nome_completo: nome,
+      cpf,
+      email: pega("email") as string | null,
+      telefone: pega("telefone") as string | null,
+      bitrix_contact_id: pega("bitrix_contact_id") as string | null,
+      destino: e.destino,
+      expedicao_codigo: e.codigo,
+      expedicao_nome: e.nome,
+      data_embarque: e.data_embarque,
+      titulo: `Interesse ${e.destino} · ${nome}`,
+    });
+    if (r.enviado) {
+      await loose.from("interesses_expedicao").update({ enviado_bitrix: true, enviado_em: new Date().toISOString() })
+        .eq("cpf", cpf).eq("expedicao_id", expedicaoId);
+    }
+    return { ok: true, enviado: r.enviado };
+  } catch {
+    return { ok: false, error: "Falha ao registrar interesse." };
+  }
 }

@@ -101,43 +101,17 @@ export const INSTAGRAM_AGENCIA = "@setuforeuvouviagens";
 
 /** Marca d'água com o Instagram da agência (em todos os quadros). */
 export function marcaDagua(g: CanvasRenderingContext2D, w: number, h: number, escala = 1) {
+  // Estilo "marca d'água de criador": só o @, branco meio transparente com sombra
+  // suave (lê em fundo claro e escuro). Fica no rodapé, abaixo de todos os textos.
   g.save();
-  g.font = `800 ${Math.round(31 * escala)}px Inter, sans-serif`;
-  const txt = INSTAGRAM_AGENCIA;
-  const tw = g.measureText(txt).width;
-  const icone = 32 * escala;
-  const gap = 12 * escala;
-  const padX = 22 * escala;
-  const altura = 60 * escala;
-  const larg = padX * 2 + icone + gap + tw;
-  const bx = (w - larg) / 2;
-  const by = h - 58 * escala - altura;
-  // Pílula sólida da marca (teal) com contorno lime: legível em qualquer fundo.
-  g.fillStyle = "rgba(9,40,43,.88)";
-  g.beginPath();
-  g.roundRect?.(bx, by, larg, altura, altura / 2);
-  g.fill();
-  g.strokeStyle = "#cced60";
-  g.lineWidth = 2.5 * escala;
-  g.stroke();
-  const ix = bx + padX;
-  const iy = by + (altura - icone) / 2;
-  g.strokeStyle = "#cced60";
-  g.fillStyle = "#cced60";
-  g.lineWidth = 3.2 * escala;
-  g.beginPath();
-  g.roundRect?.(ix, iy, icone, icone, 9 * escala);
-  g.stroke();
-  g.beginPath();
-  g.arc(ix + icone / 2, iy + icone / 2, icone * 0.22, 0, Math.PI * 2);
-  g.stroke();
-  g.beginPath();
-  g.arc(ix + icone * 0.76, iy + icone * 0.24, 2.1 * escala, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#ffffff";
-  g.textAlign = "left";
+  g.font = `600 ${Math.round(34 * escala)}px Inter, sans-serif`;
+  g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText(txt, ix + icone + gap, by + altura / 2 + 1 * escala);
+  g.shadowColor = "rgba(0,0,0,.45)";
+  g.shadowBlur = 10 * escala;
+  g.shadowOffsetY = 1.5 * escala;
+  g.fillStyle = "rgba(255,255,255,.62)";
+  g.fillText(INSTAGRAM_AGENCIA, w / 2, h - 88 * escala);
   g.restore();
 }
 

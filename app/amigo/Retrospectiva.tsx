@@ -224,7 +224,7 @@ function baixarStory(arquivo: File): string {
 // ---------------------------------------------------------------------------
 type Tela = { key: string; dur: number | null; render: () => React.ReactNode; claro?: boolean };
 
-export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRetrospectiva; nome: string; onFechar: () => void }) {
+export function RetrospectivaPlayer({ retro, nome, onFechar, onQuero }: { retro: AmigoRetrospectiva; nome: string; onFechar: () => void; onQuero?: (expedicaoId: string) => void }) {
   const [i, setI] = React.useState(0);
   const [pausado, setPausado] = React.useState(false);
   const [aviso, setAviso] = React.useState("");
@@ -299,7 +299,7 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
     t.push({ key: "passaporte", dur: 4600 + retro.viagens.length * 450, render: () => <TelaPassaporte retro={retro} /> });
     retro.viagens.forEach((v, k) => t.push({ key: `v${k}`, dur: 5200, claro: true, render: () => <TelaDestino v={v} /> }));
     t.push({ key: "numeros", dur: 6500, render: () => <TelaNumeros retro={retro} /> });
-    if (retro.proximas.length > 0) t.push({ key: "proximo", dur: null, claro: true, render: () => <TelaProximo retro={retro} quero={quero} setQuero={setQuero} onContinuar={() => setI((x) => x + 1)} /> });
+    if (retro.proximas.length > 0) t.push({ key: "proximo", dur: null, claro: true, render: () => <TelaProximo retro={retro} quero={quero} setQuero={setQuero} onQuero={onQuero} onContinuar={() => setI((x) => x + 1)} /> });
     t.push({ key: "stories", dur: null, render: () => (
       <TelaStories retro={retro} preview={storyUrl} onShare={onInstagram} onReplay={() => { iniciarTrilha(); setI(0); }} onContinuar={() => setI((x) => x + 1)} />
     ) });
@@ -361,8 +361,8 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
         {/* Marca d'água: Instagram da agência em todas as telas (logo abaixo da barra de topo) */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 z-20 flex justify-center"
           style={{ top: "calc(env(safe-area-inset-top, 0px) + 60px)" }}>
-          <div className="flex items-center gap-1.5 rounded-full border border-[#cced60] bg-[#09282b]/85 px-3 py-1 text-[13px] font-extrabold text-white shadow-lg">
-            <span className="text-[#cced60]"><Instagram size={14} /></span> {INSTAGRAM_AGENCIA}
+          <div className="text-[16px] font-semibold tracking-wide text-white/65" style={{ textShadow: "0 1px 6px rgba(0,0,0,.45)" }}>
+            {INSTAGRAM_AGENCIA}
           </div>
         </div>
 
@@ -536,8 +536,12 @@ function TelaNumeros({ retro }: { retro: AmigoRetrospectiva }) {
   );
 }
 
-function TelaProximo({ retro, quero, setQuero, onContinuar }: { retro: AmigoRetrospectiva; quero: string[]; setQuero: React.Dispatch<React.SetStateAction<string[]>>; onContinuar: () => void }) {
-  const toggle = (id: string) => setQuero((q) => (q.includes(id) ? q.filter((x) => x !== id) : [...q, id]));
+function TelaProximo({ retro, quero, setQuero, onQuero, onContinuar }: { retro: AmigoRetrospectiva; quero: string[]; setQuero: React.Dispatch<React.SetStateAction<string[]>>; onQuero?: (expedicaoId: string) => void; onContinuar: () => void }) {
+  const toggle = (id: string) => {
+    // Marcou interesse: vira card no Bitrix (Relacionamento). Desmarcar só tira da lista.
+    if (!quero.includes(id)) onQuero?.(id);
+    setQuero((q) => (q.includes(id) ? q.filter((x) => x !== id) : [...q, id]));
+  };
   return (
     <div className="absolute inset-0 bg-[#f8f6f7] text-[#09282b]">
     <div className="absolute inset-x-0 bottom-0 top-24 overflow-y-auto px-5 pb-8">
