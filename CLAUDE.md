@@ -710,9 +710,13 @@ pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no l
   `registrarInteresseExpedicao(cpf, senha, expedicaoId)` (`app/amigo/actions.ts`; reverifica a senha do portal),
   grava em `interesses_expedicao` (unique cpf+expedição → 1 card por pessoa+expedição; `enviado_bitrix`) e manda
   `{evento:"interesse_expedicao", nome_completo, cpf, email, telefone, bitrix_contact_id, destino, expedicao_codigo,
-  expedicao_nome, data_embarque, titulo}` pro webhook **`N8N_BITRIX_INTERESSE_URL`** (`enviarInteresseParaBitrix` em
-  `lib/bitrix/outbound.ts`, header `x-webhook-secret`). O n8n cria o negócio no funil **Comercial 2 - Relacionamento**.
-  Sem a env, só grava (e tenta de novo no próximo toque). Desmarcar não apaga o card.
+  expedicao_nome, data_embarque, titulo}` (`enviarInteresseParaBitrix` em `lib/bitrix/outbound.ts`). **Caminho principal:
+  Bitrix DIRETO** (`lib/bitrix/direto.ts`, env **`BITRIX_WEBHOOK_URL`** = o MESMO webhook REST das LPs de tráfego):
+  acha o funil cujo nome tem "Relacionamento" (`crm.category.list`) e a etapa "Aguardando Resposta"
+  (`crm.status.list`; overrides `BITRIX_CATEGORIA_INTERESSE`/`BITRIX_ETAPA_INTERESSE`), reaproveita o contato
+  (`bitrix_contact_id` → telefone → e-mail; senão cria), evita card repetido por `ORIGIN_ID =
+  portal-interesse:<cpf>:<codigo>` e faz `crm.deal.add`. Alternativo: webhook n8n `N8N_BITRIX_INTERESSE_URL`.
+  Sem nenhuma env, só grava (e tenta de novo no próximo toque). Desmarcar não apaga o card.
 - **Story:** imagem 1080×1920 gerada no navegador (canvas) **ao abrir o player** e enviada pelo menu
   de compartilhar do celular (`navigator.share` com arquivo, chamado direto no toque — esperar a
   geração antes faz o celular bloquear o menu); sem suporte, baixa o PNG e explica como postar.

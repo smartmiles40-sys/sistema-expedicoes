@@ -13,6 +13,8 @@
  * inscrição). Toda falha é engolida e logada — a cartinha é "melhor esforço".
  */
 
+import { criarNegocioDireto, telefoneBitrix } from "./direto";
+
 export type PassageiroOutbound = {
   /** O que aconteceu no sistema (o n8n usa isso pra decidir o que fazer). */
   evento: "inscricao_aprovada";
@@ -120,8 +122,44 @@ export type InteresseOutbound = {
 export async function enviarInteresseParaBitrix(
   payload: InteresseOutbound,
 ): Promise<{ enviado: boolean; motivo?: string }> {
+  // 1º caminho: Bitrix DIRETO (mesmo webhook das LPs). Cria o card no funil
+  // Relacionamento, etapa "Aguardando Resposta".
+  const base = process.env.BITRIX_WEBHOOK_URL;
+  if (base) {
+    try {
+      const dataBr = payload.data_embarque ? payload.data_embarque.split("-").reverse().join("/") : "";
+      const comentarios = [
+        "Interesse marcado pelo viajante na retrospectiva do Portal do Viajante (botão \"Quero\").",
+        "",
+        `Destino: ${payload.destino}`,
+        `Expedição: ${payload.expedicao_nome}${payload.expedicao_codigo ? ` (${payload.expedicao_codigo})` : ""}`,
+        dataBr ? `Embarque: ${dataBr}` : "",
+        `Cliente: ${payload.nome_completo}`,
+        payload.telefone ? `Telefone: ${payload.telefone}` : "",
+        payload.email ? `E-mail: ${payload.email}` : "",
+      ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== "")).join("\n");
+      const r = await criarNegocioDireto(base, {
+        origemId: `portal-interesse:${payload.cpf}:${payload.expedicao_codigo ?? payload.expedicao_nome}`,
+        titulo: payload.titulo,
+        comentarios,
+        contactId: payload.bitrix_contact_id,
+        nome: payload.nome_completo,
+        telefone: telefoneBitrix(payload.telefone),
+        email: payload.email,
+      });
+      if (!r.ok) {
+        console.error(`[bitrix-direto] interesse: ${r.erro}`);
+        return { enviado: false, motivo: r.erro };
+      }
+      return { enviado: true };
+    } catch (err) {
+      console.error("[bitrix-direto] falha no interesse:", err);
+      return { enviado: false, motivo: "erro" };
+    }
+  }
+  // 2º caminho (alternativo): webhook do n8n.
   const url = process.env.N8N_BITRIX_INTERESSE_URL;
-  if (!url) return { enviado: false, motivo: "N8N_BITRIX_INTERESSE_URL não configurada" };
+  if (!url) return { enviado: false, motivo: "BITRIX_WEBHOOK_URL / N8N_BITRIX_INTERESSE_URL não configuradas" };
   try {
     const resp = await fetch(url, {
       method: "POST",
