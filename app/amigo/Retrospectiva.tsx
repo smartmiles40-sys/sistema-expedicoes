@@ -360,7 +360,7 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
 
         {/* Marca d'água: Instagram da agência em todas as telas (logo abaixo da barra de topo) */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 z-20 flex justify-center"
-          style={{ top: "calc(env(safe-area-inset-top, 0px) + 64px)" }}>
+          style={{ top: "calc(env(safe-area-inset-top, 0px) + 60px)" }}>
           <div className="flex items-center gap-1.5 rounded-full border border-[#cced60] bg-[#09282b]/85 px-3 py-1 text-[13px] font-extrabold text-white shadow-lg">
             <span className="text-[#cced60]"><Instagram size={14} /></span> {INSTAGRAM_AGENCIA}
           </div>
@@ -438,7 +438,7 @@ function TelaAviao({ nome, ano }: { nome: string; ano: number }) {
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-black/70 to-transparent" aria-hidden />
-      <div className="absolute inset-x-6 top-20" style={{ textShadow: "0 2px 20px rgba(0,0,0,.6)" }}>
+      <div className="absolute inset-x-6 top-28" style={{ textShadow: "0 2px 20px rgba(0,0,0,.6)" }}>
         <div className="rt-in" style={{ animationDelay: ".2s" }}><Eyebrow>SUA VOLTA AO MUNDO · {ano}</Eyebrow></div>
         <h2 className="rt-in mt-3 text-[34px] font-semibold leading-[1.08]" style={{ fontFamily: SERIF, animationDelay: ".5s" }}>
           Aperte os cintos,<br /><span className="italic text-[#cced60]">{nome}.</span>
@@ -481,7 +481,7 @@ function TelaDestino({ v }: { v: RetroViagem }) {
         <img src={img} alt="" className="rt-cor absolute inset-0 h-full w-full object-cover" />
       </div>
       <div className="absolute inset-x-0 top-[55%] h-[9%] bg-gradient-to-b from-transparent to-[#f8f6f7]" />
-      <div className="rt-selo absolute right-4 top-20" style={{ color: tx.stampClaro ? "#f8f6f7" : "#09282b" }} aria-hidden>
+      <div className="rt-selo absolute right-4 top-28" style={{ color: tx.stampClaro ? "#f8f6f7" : "#09282b" }} aria-hidden>
         <svg width="84" height="84" viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="3" />
           <circle cx="60" cy="60" r="47" fill="none" stroke="currentColor" strokeWidth="1" />
@@ -539,7 +539,8 @@ function TelaNumeros({ retro }: { retro: AmigoRetrospectiva }) {
 function TelaProximo({ retro, quero, setQuero, onContinuar }: { retro: AmigoRetrospectiva; quero: string[]; setQuero: React.Dispatch<React.SetStateAction<string[]>>; onContinuar: () => void }) {
   const toggle = (id: string) => setQuero((q) => (q.includes(id) ? q.filter((x) => x !== id) : [...q, id]));
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-[#f8f6f7] px-5 pb-8 pt-24 text-[#09282b]">
+    <div className="absolute inset-0 bg-[#f8f6f7] text-[#09282b]">
+    <div className="absolute inset-x-0 bottom-0 top-24 overflow-y-auto px-5 pb-8">
       <Eyebrow cor="#325a5e">PÁGINAS EM BRANCO</Eyebrow>
       <h2 className="mt-2 text-[26px] font-semibold leading-[1.08]" style={{ fontFamily: SERIF }}>
         Monte seu próximo ano: <span className="italic text-[#1f7a45]">toque nos destinos que você quer.</span>
@@ -569,6 +570,7 @@ function TelaProximo({ retro, quero, setQuero, onContinuar }: { retro: AmigoRetr
       <button type="button" onClick={onContinuar} className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-[#09282b] text-[15px] font-bold text-[#cced60]">
         Continuar
       </button>
+    </div>
     </div>
   );
 }
