@@ -8,7 +8,7 @@ import * as React from "react";
 import { Download, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import type { AmigoRetrospectiva, RetroViagem } from "@/lib/retrospectiva/calcular";
 import { heroDoDestino } from "./fotos";
-import { compartilharInstagram, gerarVideoRetro, salvarVideo, videoSuportado, type VideoRetro } from "./retro-video";
+import { INSTAGRAM_AGENCIA, compartilharInstagram, gerarVideoRetro, marcaDagua, salvarVideo, videoSuportado, type VideoRetro } from "./retro-video";
 
 const SITE = "https://setuforeuvouviagens.com.br";
 
@@ -191,7 +191,8 @@ async function gerarStory(retro: AmigoRetrospectiva, nome: string): Promise<Blob
   }
   g.fillStyle = "rgba(248,246,247,.85)";
   g.font = "700 32px Inter, sans-serif";
-  g.fillText("Se Tu For, Eu Vou!  ·  setuforeuvouviagens.com.br", 90, 1820);
+  g.fillText("Se Tu For, Eu Vou!  ·  setuforeuvouviagens.com.br", 90, 1790);
+  marcaDagua(g, 1080, 1920, 1.5);
   return await new Promise((res) => c.toBlob((b) => res(b), "image/png"));
 }
 
@@ -358,6 +359,12 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
       <div className="rt-raiz relative h-[100dvh] w-full max-w-[440px] overflow-hidden bg-[#09282b] text-[#f8f6f7] sm:h-[92dvh] sm:rounded-[28px]">
         <div key={tela.key} className="rt-tela absolute inset-x-0" style={{ top: "env(safe-area-inset-top, 0px)", bottom: "env(safe-area-inset-bottom, 0px)" }} onPointerDown={down} onPointerUp={up} onPointerLeave={() => holdT.current && clearTimeout(holdT.current)}>
           {tela.render()}
+        </div>
+
+        {/* Marca d'água: Instagram da agência em todas as telas */}
+        <div aria-hidden className={`pointer-events-none absolute inset-x-0 z-10 flex items-center justify-center gap-1.5 text-[11.5px] font-bold ${tela.claro ? "text-[#09282b]/70" : "text-white/75"}`}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 4px)", textShadow: tela.claro ? "0 1px 6px rgba(248,246,247,.8)" : "0 1px 6px rgba(0,0,0,.6)" }}>
+          <Instagram size={12} /> {INSTAGRAM_AGENCIA}
         </div>
 
         {/* Barra superior: progresso + compartilhar + pausar + fechar */}

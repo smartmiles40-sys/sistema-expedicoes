@@ -97,6 +97,42 @@ function fraseDoPercent(r: AmigoRetrospectiva): [string, string] {
 
 type Cena = { dur: number; draw: (g: CanvasRenderingContext2D, t: number) => void };
 
+export const INSTAGRAM_AGENCIA = "@setuforeuvouviagens";
+
+/** Marca d'água com o Instagram da agência (em todos os quadros). */
+export function marcaDagua(g: CanvasRenderingContext2D, w: number, h: number, escala = 1) {
+  g.save();
+  g.font = `700 ${Math.round(22 * escala)}px Inter, sans-serif`;
+  const txt = INSTAGRAM_AGENCIA;
+  const tw = g.measureText(txt).width;
+  const icone = 22 * escala;
+  const gap = 9 * escala;
+  const total = icone + gap + tw;
+  const x = (w - total) / 2;
+  const y = h - 46 * escala;
+  g.globalAlpha = 0.85;
+  g.shadowColor = "rgba(0,0,0,.55)";
+  g.shadowBlur = 8 * escala;
+  g.strokeStyle = "#ffffff";
+  g.fillStyle = "#ffffff";
+  g.lineWidth = 2.2 * escala;
+  const r = 6 * escala;
+  const ix = x;
+  const iy = y - icone + 4 * escala;
+  g.beginPath();
+  g.roundRect?.(ix, iy, icone, icone, r);
+  g.stroke();
+  g.beginPath();
+  g.arc(ix + icone / 2, iy + icone / 2, icone * 0.22, 0, Math.PI * 2);
+  g.stroke();
+  g.beginPath();
+  g.arc(ix + icone * 0.76, iy + icone * 0.24, 1.4 * escala, 0, Math.PI * 2);
+  g.fill();
+  g.textAlign = "left";
+  g.fillText(txt, x + icone + gap, y);
+  g.restore();
+}
+
 export async function gerarVideoRetro(
   retro: AmigoRetrospectiva,
   nome: string,
@@ -281,6 +317,7 @@ export async function gerarVideoRetro(
 
   // Pinta o 1º quadro antes de começar.
   roteiro[0].draw(g, 0);
+  marcaDagua(g, W, H);
   if (globo) void globo.play().catch(() => {});
   rec.start(500);
   fonte?.start(ac ? ac.currentTime : 0);
@@ -298,6 +335,7 @@ export async function gerarVideoRetro(
           cena.draw(g, lt);
           // Transição: fade-in de 0,3 s no começo de cada cena (menos a 1ª).
           if (k > 0 && lt < 0.3) { g.fillStyle = `rgba(9,40,43,${1 - lt / 0.3})`; g.fillRect(0, 0, W, H); }
+          marcaDagua(g, W, H);
           break;
         }
         acc += cena.dur;

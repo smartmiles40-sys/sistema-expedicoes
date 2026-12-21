@@ -704,7 +704,7 @@ pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no l
   TODAS as telas: **"Salvar vídeo"** (mostra "Vídeo X%" enquanto grava; no celular abre o menu
   do sistema com "Salvar vídeo", no computador baixa) e **"Compartilhar"** (leva ao Instagram:
   menu do celular já com o vídeo — o Instagram aparece como destino; sem esse menu, baixa e abre
-  `instagram://story-camera`). Site nenhum consegue jogar o arquivo direto dentro do Instagram
+  `instagram://story-camera`). Marca d'água **@setuforeuvouviagens** (`marcaDagua`/`INSTAGRAM_AGENCIA`) em todo quadro do vídeo, no story PNG e sobreposta em todas as telas do player. Site nenhum consegue jogar o arquivo direto dentro do Instagram
   sem o menu do sistema. Sem `MediaRecorder` → cai na imagem do story.
 - **Story:** imagem 1080×1920 gerada no navegador (canvas) **ao abrir o player** e enviada pelo menu
   de compartilhar do celular (`navigator.share` com arquivo, chamado direto no toque — esperar a
