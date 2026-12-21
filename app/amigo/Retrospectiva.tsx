@@ -182,17 +182,14 @@ async function gerarStory(retro: AmigoRetrospectiva, nome: string): Promise<Blob
     g.fillStyle = "#cced60";
     g.font = "800 34px Inter, sans-serif";
     if (retro.top_criterio === "destino") {
-      g.fillText(`ENTRE OS ${retro.top_percent}% QUE VIVERAM`, 90, 1690);
+      g.fillText(`ENTRE OS ${retro.top_percent}% QUE VIVERAM`, 90, 1648);
       g.font = "800 30px Inter, sans-serif";
-      g.fillText(`${(retro.top_destino ?? "").toUpperCase()} EM ${retro.ano}`, 90, 1738, 900);
+      g.fillText(`${(retro.top_destino ?? "").toUpperCase()} EM ${retro.ano}`, 90, 1694, 900);
     } else {
-      g.fillText(retro.top_criterio === "dias" ? `TOP ${retro.top_percent}% EM DIAS DE VIAGEM ${retro.ano}` : `TOP ${retro.top_percent}% DOS VIAJANTES ${retro.ano}`, 90, 1720);
+      g.fillText(retro.top_criterio === "dias" ? `TOP ${retro.top_percent}% EM DIAS DE VIAGEM ${retro.ano}` : `TOP ${retro.top_percent}% DOS VIAJANTES ${retro.ano}`, 90, 1680);
     }
   }
-  g.fillStyle = "rgba(248,246,247,.85)";
-  g.font = "700 32px Inter, sans-serif";
-  g.fillText("Se Tu For, Eu Vou!  ·  setuforeuvouviagens.com.br", 90, 1790);
-  marcaDagua(g, 1080, 1920, 1.5);
+  marcaDagua(g, 1080, 1920, 1.6);
   return await new Promise((res) => c.toBlob((b) => res(b), "image/png"));
 }
 
@@ -361,10 +358,12 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
           {tela.render()}
         </div>
 
-        {/* Marca d'água: Instagram da agência em todas as telas */}
-        <div aria-hidden className={`pointer-events-none absolute inset-x-0 z-10 flex items-center justify-center gap-1.5 text-[11.5px] font-bold ${tela.claro ? "text-[#09282b]/70" : "text-white/75"}`}
-          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 4px)", textShadow: tela.claro ? "0 1px 6px rgba(248,246,247,.8)" : "0 1px 6px rgba(0,0,0,.6)" }}>
-          <Instagram size={12} /> {INSTAGRAM_AGENCIA}
+        {/* Marca d'água: Instagram da agência em todas as telas (logo abaixo da barra de topo) */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 z-20 flex justify-center"
+          style={{ top: "calc(env(safe-area-inset-top, 0px) + 64px)" }}>
+          <div className="flex items-center gap-1.5 rounded-full border border-[#cced60] bg-[#09282b]/85 px-3 py-1 text-[13px] font-extrabold text-white shadow-lg">
+            <span className="text-[#cced60]"><Instagram size={14} /></span> {INSTAGRAM_AGENCIA}
+          </div>
         </div>
 
         {/* Barra superior: progresso + compartilhar + pausar + fechar */}
