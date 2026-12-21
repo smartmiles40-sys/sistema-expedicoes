@@ -5,11 +5,22 @@
 // servidor em `AmigoDados.retrospectiva`, calculada em lib/retrospectiva/calcular.ts).
 
 import * as React from "react";
-import { Pause, Play, Share2, Volume2, VolumeX, X } from "lucide-react";
+import { Download, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import type { AmigoRetrospectiva, RetroViagem } from "@/lib/retrospectiva/calcular";
 import { heroDoDestino } from "./fotos";
+import { compartilharInstagram, gerarVideoRetro, salvarVideo, videoSuportado, type VideoRetro } from "./retro-video";
 
 const SITE = "https://setuforeuvouviagens.com.br";
+
+function Instagram({ size = 16 }: { size?: number; "aria-hidden"?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 const SERIF = "var(--font-fraunces), Georgia, serif";
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const mesDe = (iso: string) => MESES[Number(iso.slice(5, 7)) - 1] ?? "";
@@ -222,6 +233,9 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
   const [mudo, setMudo] = React.useState(false);
   const [story, setStory] = React.useState<File | null>(null);
   const [storyUrl, setStoryUrl] = React.useState<string | null>(null);
+  const [video, setVideo] = React.useState<VideoRetro | null>(null);
+  const [progVideo, setProgVideo] = React.useState(0);
+  const [temVideo] = React.useState(() => videoSuportado());
   const [quero, setQuero] = React.useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem(`retro-quero-${retro.ano}`) ?? "[]") as string[]; } catch { return []; }
   });
@@ -246,6 +260,35 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
     return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
   }, [retro, nome]);
 
+  // Vídeo da retrospectiva: gravado no aparelho logo que o player abre (fica pronto em ~15 s).
+  React.useEffect(() => {
+    if (!temVideo) return;
+    let vivo = true;
+    let url: string | null = null;
+    void gerarVideoRetro(retro, nome, (p) => vivo && setProgVideo(p)).then((v) => {
+      if (!v) return;
+      url = v.url;
+      if (vivo) setVideo(v); else URL.revokeObjectURL(v.url);
+    }).catch(() => {});
+    return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
+  }, [retro, nome, temVideo]);
+
+  function avisarPreparando() {
+    setAviso(`Preparando seu vídeo… ${Math.round(progVideo * 100)}%. Toque de novo em alguns segundos.`);
+  }
+  function onSalvar() {
+    if (video) { void salvarVideo(video).then(setAviso); return; }
+    if (temVideo) { avisarPreparando(); return; }
+    if (story) { void compartilharStory(story, retro.ano).then(setAviso); return; }
+    setAviso("Preparando… toque de novo em um segundo.");
+  }
+  function onInstagram() {
+    if (video) { void compartilharInstagram(video.arquivo, video.url).then((m) => m && setAviso(m)); return; }
+    if (temVideo) { avisarPreparando(); return; }
+    if (story && storyUrl) { void compartilharInstagram(story, storyUrl).then((m) => m && setAviso(m)); return; }
+    setAviso("Preparando… toque de novo em um segundo.");
+  }
+
   // Música: para ao fechar; acompanha pausa e mudo.
   React.useEffect(() => () => pararTrilha(), []);
   React.useEffect(() => { trilhaMudo(mudo || pausado); }, [mudo, pausado]);
@@ -260,15 +303,14 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
     t.push({ key: "numeros", dur: 6500, render: () => <TelaNumeros retro={retro} /> });
     if (retro.proximas.length > 0) t.push({ key: "proximo", dur: null, claro: true, render: () => <TelaProximo retro={retro} quero={quero} setQuero={setQuero} onContinuar={() => setI((x) => x + 1)} /> });
     t.push({ key: "stories", dur: null, render: () => (
-      <TelaStories retro={retro} preview={storyUrl} onShare={() => { void compartilharStory(story, retro.ano).then(setAviso); }} onReplay={() => { iniciarTrilha(); setI(0); }} onContinuar={() => setI((x) => x + 1)} />
+      <TelaStories retro={retro} preview={storyUrl} onShare={onInstagram} onReplay={() => { iniciarTrilha(); setI(0); }} onContinuar={() => setI((x) => x + 1)} />
     ) });
     t.push({ key: "indique", dur: null, render: () => <TelaIndique ano={retro.ano} destinos={destinos} onFechar={onFechar} /> });
     return t;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [retro, nome, quero, story, storyUrl]);
+  }, [retro, nome, quero, story, storyUrl, video, progVideo]);
 
   const tela = telas[Math.min(i, telas.length - 1)];
-  function irStories() { setPausado(false); setAviso(""); setI(telas.findIndex((x) => x.key === "stories")); }
   const ir = React.useCallback((d: number) => {
     setAviso("");
     setPausado(false);
@@ -331,12 +373,14 @@ export function RetrospectivaPlayer({ retro, nome, onFechar }: { retro: AmigoRet
             ))}
           </div>
           <div className="pointer-events-auto mt-2 flex items-center gap-1">
-            {tela.key !== "stories" && (
-              <button type="button" onClick={irStories}
-                className="flex h-9 items-center gap-1.5 rounded-full bg-[#cced60] px-3.5 text-[13px] font-bold text-[#09282b] shadow-lg">
-                <Share2 size={14} aria-hidden /> Compartilhar
-              </button>
-            )}
+            <button type="button" onClick={onSalvar}
+              className="flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 text-[13px] font-bold text-white shadow-lg backdrop-blur">
+              <Download size={14} aria-hidden /> {temVideo ? (video ? "Salvar vídeo" : `Vídeo ${Math.round(progVideo * 100)}%`) : "Salvar"}
+            </button>
+            <button type="button" onClick={onInstagram}
+              className="flex h-9 items-center gap-1.5 rounded-full bg-[#cced60] px-3 text-[13px] font-bold text-[#09282b] shadow-lg">
+              <Instagram size={14} aria-hidden /> Compartilhar
+            </button>
             <div className="flex-1" />
             <button type="button" onClick={() => setMudo((m) => !m)} aria-label={mudo ? "Ligar som" : "Desligar som"} className="flex h-11 w-11 items-center justify-center text-white">
               {mudo ? <VolumeX size={19} aria-hidden /> : <Volume2 size={19} aria-hidden />}
@@ -536,7 +580,7 @@ function TelaStories({ retro, preview, onShare, onReplay, onContinuar }: { retro
         )}
       </div>
       <button type="button" onClick={onShare} className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-[#cced60] text-[15px] font-bold text-[#09282b]">
-        <Share2 size={16} aria-hidden /> Postar nos stories
+        <Instagram size={16} aria-hidden /> Postar no Instagram
       </button>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5">
         <button type="button" onClick={onReplay} className="h-11 rounded-full border border-white/25 text-[14px]">Ver de novo</button>

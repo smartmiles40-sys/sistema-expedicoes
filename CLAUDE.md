@@ -698,6 +698,14 @@ pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no l
   preto e branco como esboço (`.rt-esboco`, revelado da esquerda p/ direita) e depois a cor
   floresce do centro (`.rt-cor`). Destino novo = gerar a imagem e acrescentar a chave em
   `cenaDoDestino`. Textos de cada ponto alto em `textoDaViagem`.
+- **Vídeo + Instagram (`app/amigo/retro-video.ts`):** ao abrir o player, o navegador GRAVA um
+  vídeo 9:16 da retrospectiva (canvas 720×1280 + `MediaRecorder` + trilha via AudioContext;
+  ~15 s: mundo/avião → uma cena por viagem → porcentagem → assinatura). Na barra de topo de
+  TODAS as telas: **"Salvar vídeo"** (mostra "Vídeo X%" enquanto grava; no celular abre o menu
+  do sistema com "Salvar vídeo", no computador baixa) e **"Compartilhar"** (leva ao Instagram:
+  menu do celular já com o vídeo — o Instagram aparece como destino; sem esse menu, baixa e abre
+  `instagram://story-camera`). Site nenhum consegue jogar o arquivo direto dentro do Instagram
+  sem o menu do sistema. Sem `MediaRecorder` → cai na imagem do story.
 - **Story:** imagem 1080×1920 gerada no navegador (canvas) **ao abrir o player** e enviada pelo menu
   de compartilhar do celular (`navigator.share` com arquivo, chamado direto no toque — esperar a
   geração antes faz o celular bloquear o menu); sem suporte, baixa o PNG e explica como postar.
