@@ -107,11 +107,17 @@ export async function criarNegocioDireto(
 ): Promise<{ ok: true; dealId: string; jaExistia: boolean } | { ok: false; erro: string }> {
   const funil = await funilInteresse(base);
   if ("erro" in funil) return { ok: false, erro: funil.erro };
-  // Mesmo interesse já virou card? (protege de toque duplo / reenvio)
+  // UM card por pessoa: se ela já tem card aberto de interesse no funil, só
+  // atualiza título e comentários com a lista completa de interesses.
   const ja = await chamar<{ ID: string }[]>(base, "crm.deal.list", {
-    filter: { ORIGIN_ID: p.origemId, CATEGORY_ID: funil.categoryId }, select: ["ID"],
+    filter: { ORIGIN_ID: p.origemId, CATEGORY_ID: funil.categoryId, CLOSED: "N" }, select: ["ID"],
   });
-  if (ja.ok && Array.isArray(ja.result) && ja.result.length) return { ok: true, dealId: String(ja.result[0].ID), jaExistia: true };
+  if (ja.ok && Array.isArray(ja.result) && ja.result.length) {
+    const id = String(ja.result[0].ID);
+    const u = await chamar(base, "crm.deal.update", { id, fields: { TITLE: p.titulo, COMMENTS: p.comentarios } });
+    if (!u.ok) return { ok: false, erro: `crm.deal.update: ${u.erro}` };
+    return { ok: true, dealId: id, jaExistia: true };
+  }
 
   const contato = await acharOuCriarContato(base, { contactId: p.contactId, nome: p.nome, telefone: p.telefone, email: p.email });
   const fields: Record<string, unknown> = {
@@ -133,7 +139,8 @@ export async function criarNegocioDireto(
   for (const espera of [3000, 4000]) {
     await new Promise((ok) => setTimeout(ok, espera));
     const g = await chamar<{ TITLE: string }>(base, "crm.deal.get", { id: dealId });
-    if (g.ok && g.result?.TITLE === p.titulo) break;
+    // Só desfaz o nome da automação ("ID #…"); se outro toque já atualizou, não mexe.
+    if (!g.ok || /interesse/i.test(g.result?.TITLE ?? "")) break;
     await chamar(base, "crm.deal.update", { id: dealId, fields: { TITLE: p.titulo } });
   }
   return { ok: true, dealId, jaExistia: false };

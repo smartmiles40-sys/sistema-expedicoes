@@ -882,6 +882,22 @@ export async function registrarInteresseExpedicao(
     const nome = (pega("nome_completo") as string | null) ?? "Viajante";
     const e = exp as { nome: string; codigo: string | null; destino: string; data_embarque: string | null };
 
+    // Todos os interesses da pessoa vão no MESMO card do Bitrix.
+    const { data: todos } = await loose.from("interesses_expedicao")
+      .select("created_at, expedicoes(nome,codigo,destino,data_embarque)")
+      .eq("cpf", cpf).order("created_at", { ascending: true });
+    type ExpI = { nome: string; codigo: string | null; destino: string; data_embarque: string | null };
+    const interesses = ((todos ?? []) as { expedicoes: ExpI | ExpI[] | null }[])
+      .map((x) => (Array.isArray(x.expedicoes) ? x.expedicoes[0] : x.expedicoes))
+      .filter((x): x is ExpI => !!x)
+      .map((x) => ({ destino: x.destino, expedicao_nome: x.nome, expedicao_codigo: x.codigo, data_embarque: x.data_embarque }));
+    if (!interesses.some((x) => x.expedicao_nome === e.nome)) {
+      interesses.push({ destino: e.destino, expedicao_nome: e.nome, expedicao_codigo: e.codigo, data_embarque: e.data_embarque });
+    }
+    const destinos = [...new Set(interesses.map((x) => x.destino))];
+    let titulo = `Interesse ${destinos.join(", ")} · ${nome}`;
+    if (titulo.length > 240) titulo = `Interesse ${destinos.length} destinos · ${nome}`;
+
     const r = await enviarInteresseParaBitrix({
       evento: "interesse_expedicao",
       origem,
@@ -894,7 +910,8 @@ export async function registrarInteresseExpedicao(
       expedicao_codigo: e.codigo,
       expedicao_nome: e.nome,
       data_embarque: e.data_embarque,
-      titulo: `Interesse ${e.destino} · ${nome}`,
+      titulo,
+      interesses,
     });
     if (r.enviado) {
       await loose.from("interesses_expedicao").update({ enviado_bitrix: true, enviado_em: new Date().toISOString() })

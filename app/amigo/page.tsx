@@ -47,6 +47,8 @@ export default function AmigoPage() {
   const { theme } = useTheme();
   const [cpf, setCpf] = React.useState("");
   const [senha, setSenha] = React.useState("");
+  // "Quero" da retrospectiva: um envio por vez, pra todos caírem no MESMO card do Bitrix.
+  const filaQuero = React.useRef<Promise<unknown>>(Promise.resolve());
   const [dados, setDados] = React.useState<AmigoDados | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [erro, setErro] = React.useState<string | null>(null);
@@ -311,7 +313,7 @@ export default function AmigoPage() {
         />
       )}
       {retro && retroAberta && (
-        <RetrospectivaPlayer retro={retro} nome={dados.primeiro_nome} onFechar={() => setRetroAberta(false)} onQuero={(id) => void registrarInteresseExpedicao(cpf, senha, id)} />
+        <RetrospectivaPlayer retro={retro} nome={dados.primeiro_nome} onFechar={() => setRetroAberta(false)} onQuero={(id) => { filaQuero.current = filaQuero.current.then(() => registrarInteresseExpedicao(cpf, senha, id)).catch(() => undefined); }} />
       )}
       <ConviteRetroGatilho chave={chaveConvite} ativo={!!retro && !precisaTrocar} onMostrar={() => setConviteRetro(true)} />
     </div>

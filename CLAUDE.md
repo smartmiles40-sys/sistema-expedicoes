@@ -714,8 +714,11 @@ pessoa vê só as viagens que ELA fez no ano. Sem tabela nova — calculada no l
   Bitrix DIRETO** (`lib/bitrix/direto.ts`, env **`BITRIX_WEBHOOK_URL`** = o MESMO webhook REST das LPs de tráfego):
   acha o funil cujo nome tem "Relacionamento" (`crm.category.list`) e a etapa "Aguardando Resposta"
   (`crm.status.list`; overrides `BITRIX_CATEGORIA_INTERESSE`/`BITRIX_ETAPA_INTERESSE`), reaproveita o contato
-  (`bitrix_contact_id` → telefone → e-mail; senão cria), evita card repetido por `ORIGIN_ID =
-  portal-interesse:<cpf>:<codigo>` e faz `crm.deal.add`. Alternativo: webhook n8n `N8N_BITRIX_INTERESSE_URL`.
+  (`bitrix_contact_id` → telefone → e-mail; senão cria). **UM card por pessoa** (`ORIGIN_ID =
+  portal-interesse:<cpf>`, card aberto no funil): o 1º "Quero" faz `crm.deal.add`; os seguintes fazem `crm.deal.update`
+  com título "Interesse {destinos} · {nome}" e comentários com TODOS os interesses (lidos de `interesses_expedicao`).
+  Uma automação do Bitrix renomeia o card ao nascer ("ID #…"): o sistema espera e reaplica o título. No portal os
+  envios vão em fila (`filaQuero`) pra toques seguidos não abrirem 2 cards. Alternativo: webhook n8n `N8N_BITRIX_INTERESSE_URL`.
   Sem nenhuma env, só grava (e tenta de novo no próximo toque). Desmarcar não apaga o card.
 - **Story:** imagem 1080×1920 gerada no navegador (canvas) **ao abrir o player** e enviada pelo menu
   de compartilhar do celular (`navigator.share` com arquivo, chamado direto no toque — esperar a

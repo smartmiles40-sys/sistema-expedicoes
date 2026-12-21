@@ -117,6 +117,8 @@ export type InteresseOutbound = {
   data_embarque: string | null;
   /** Título sugerido pro card. */
   titulo: string;
+  /** TODOS os interesses da pessoa (inclui o atual), em ordem — vão no MESMO card. */
+  interesses: { destino: string; expedicao_nome: string; expedicao_codigo: string | null; data_embarque: string | null }[];
 };
 
 export async function enviarInteresseParaBitrix(
@@ -127,19 +129,22 @@ export async function enviarInteresseParaBitrix(
   const base = process.env.BITRIX_WEBHOOK_URL;
   if (base) {
     try {
-      const dataBr = payload.data_embarque ? payload.data_embarque.split("-").reverse().join("/") : "";
+      const br = (d: string | null) => (d ? d.split("-").reverse().join("/") : "");
+      const lista = payload.interesses.length ? payload.interesses : [{
+        destino: payload.destino, expedicao_nome: payload.expedicao_nome,
+        expedicao_codigo: payload.expedicao_codigo, data_embarque: payload.data_embarque,
+      }];
       const comentarios = [
-        "Interesse marcado pelo viajante na retrospectiva do Portal do Viajante (botão \"Quero\").",
+        "Interesses marcados pelo viajante na retrospectiva do Portal do Viajante (botão \"Quero\"):",
         "",
-        `Destino: ${payload.destino}`,
-        `Expedição: ${payload.expedicao_nome}${payload.expedicao_codigo ? ` (${payload.expedicao_codigo})` : ""}`,
-        dataBr ? `Embarque: ${dataBr}` : "",
+        ...lista.map((x) => `• ${x.destino} — ${x.expedicao_nome}${x.expedicao_codigo ? ` (${x.expedicao_codigo})` : ""}${x.data_embarque ? ` · embarque ${br(x.data_embarque)}` : ""}`),
+        "",
         `Cliente: ${payload.nome_completo}`,
-        payload.telefone ? `Telefone: ${payload.telefone}` : "",
-        payload.email ? `E-mail: ${payload.email}` : "",
-      ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== "")).join("\n");
+        ...(payload.telefone ? [`Telefone: ${payload.telefone}`] : []),
+        ...(payload.email ? [`E-mail: ${payload.email}`] : []),
+      ].join("\n");
       const r = await criarNegocioDireto(base, {
-        origemId: `portal-interesse:${payload.cpf}:${payload.expedicao_codigo ?? payload.expedicao_nome}`,
+        origemId: `portal-interesse:${payload.cpf}`,
         titulo: payload.titulo,
         comentarios,
         contactId: payload.bitrix_contact_id,
